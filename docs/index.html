@@ -35,7 +35,7 @@ nav.toc{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1p
 nav.toc .wrap{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;padding-top:10px;padding-bottom:10px;font-size:14px}
 nav.toc a{text-decoration:none;color:var(--sub)}
 nav.toc a:hover{color:var(--accent)}
-section{padding:48px 0;border-bottom:1px solid var(--line)}
+section{padding:48px 0;border-bottom:1px solid var(--line);scroll-margin-top:64px}
 h2{font-size:26px;margin:0 0 6px}
 h2 .num{color:var(--accent);margin-right:10px}
 .kicker{color:var(--sub);margin:0 0 22px}
@@ -57,6 +57,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel)
 th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left}
 th{background:var(--soft)}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+#board th:first-child,#board td:first-child{white-space:nowrap}
 ul.tight,ol.tight{margin:6px 0;padding-left:1.3em}
 ul.tight li,ol.tight li{margin:3px 0}
 .note{font-size:14px;color:var(--sub)}
@@ -222,7 +223,7 @@ footer{padding:36px 0 56px;color:var(--sub);font-size:13px}
   <h2><span class="num">8</span>今後の課題</h2>
   <ul class="tight">
     <li>今のゲインは、機体の傾きだけでなく速度の変化にも効いているため、2つの影響をまだ切り分けられていません。</li>
-    <li>速度を揃えたうえで、ゲインが傾きの感じ方・飛行感・VR酔いにどう影響するかを評価する予定です。</li>
+    <li>VRST 2026論文では、速度を揃えたうえでゲインが傾きの感じ方・飛行感・VR酔いにどう影響するかを評価することを今後の課題として挙げています。</li>
     <li>デモ段階のため、錯覚の効果はまだ定量的に評価していません。</li>
   </ul>
 </div></section>
@@ -232,7 +233,7 @@ footer{padding:36px 0 56px;color:var(--sub);font-size:13px}
 <footer><div class="wrap">
   <p>ソースコードは研究室管理のため公開していません。</p>
   <p>図と写真は上記VRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）のFigure 1・2から引用しました（一部を切り出し、パネル記号を除いて掲載）。</p>
-  <p>VR空間（図1(c)・図2のVR画面を含む）には Skybox Series Free（Avionx）と Fantastic City Generator（MasterPixel3D）を使用しています（Standard Unity Asset Store EULA）。</p>
+  <p>VR空間（本ページのVR画面を含む）には Skybox Series Free（Avionx）と Fantastic City Generator（MasterPixel3D）を使用しています（Standard Unity Asset Store EULA）。</p>
 </div></footer>
 
 </body>
