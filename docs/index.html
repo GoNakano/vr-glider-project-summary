@@ -4,132 +4,397 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SKY HIGH!!! | うつ伏せで乗るVR飛行体験</title>
-<meta name="description" content="バランスボードにうつ伏せで乗り、体の小さな傾きをVR内で大きく見せる飛行体験システム。VRST 2026 Demo、ヒューマンインタフェースシンポジウム2026 優秀プレゼンテーション賞。">
+<meta name="description" content="体は最大4°しか傾かないのに、VRの空では最大80°まで大きく傾く。バランスボードにうつ伏せで乗るVR飛行体験。VRST 2026 Demo、HIシンポジウム2026 優秀プレゼンテーション賞、NHK「どえらい大学。」紹介。">
+<meta property="og:title" content="SKY HIGH!!! | うつ伏せで乗るVR飛行体験">
+<meta property="og:description" content="体は最大4°、VRの空では最大80°。バランスボードにうつ伏せで乗って操作するVR飛行体験。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://gonakano.github.io/vr-glider-project-summary/">
+<meta property="og:image" content="https://gonakano.github.io/vr-glider-project-summary/img/nhk_doerai_pr.png">
 <style>
 :root{
   --bg:#f6f8fb; --panel:#ffffff; --ink:#14202e; --sub:#4d5b6b; --line:#d9e0e8;
-  --accent:#1f6fd1; --accent2:#c9621c; --soft:#e8f0fb; --code:#eef2f7;
+  --accent:#1f6fd1; --accent2:#c9621c; --soft:#e8f0fb; --soft2:#fff4e6; --code:#eef2f7;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0e141b; --panel:#16202b; --ink:#e7eef6; --sub:#a3b1c0; --line:#2a3846;
-    --accent:#6aa8ff; --accent2:#ff9d5c; --soft:#1b2a3b; --code:#1c2833; }
+  :root{
+    --bg:#0e141b; --panel:#16202b; --ink:#e7eef6; --sub:#a3b1c0; --line:#2a3846;
+    --accent:#6aa8ff; --accent2:#ff9d5c; --soft:#1b2a3b; --soft2:#2b2116; --code:#1c2833;
+  }
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);
+body{
+  margin:0;background:var(--bg);color:var(--ink);
   font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",system-ui,sans-serif;
-  line-height:1.8;font-size:16px}
+  line-height:1.8;font-size:16px;
+}
 a{color:var(--accent)}
-.wrap{max-width:960px;margin:0 auto;padding:0 20px}
-header.hero{background:linear-gradient(160deg,#0f3d78 0%,#1f6fd1 55%,#7fb6ff 100%);color:#fff;padding:64px 0 48px}
-.hero h1{font-size:clamp(40px,8vw,72px);margin:0;letter-spacing:1px;line-height:1.1}
-.hero .lead{font-size:clamp(17px,2.4vw,21px);margin:14px 0 0;opacity:.95}
-.hero .en{font-size:14px;opacity:.8;margin-top:6px}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 14px;font-size:14px}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+
+/* Hero (2-column on desktop) */
+header.hero{
+  background:linear-gradient(155deg,#0d3569 0%,#1d68c7 52%,#69a8ff 100%);
+  color:#fff;padding:56px 0 48px;
+}
+.hero-grid{
+  display:grid;grid-template-columns:1.15fr 1fr;gap:32px;align-items:center;
+}
+.hero h1{font-size:clamp(40px,7vw,66px);margin:0;letter-spacing:1px;line-height:1.08}
+.hero .catch{font-size:clamp(19px,2.5vw,23px);font-weight:700;margin:14px 0 6px;line-height:1.45}
+.hero .lead{font-size:clamp(15px,1.9vw,17px);margin:0;opacity:.92}
+.hero .en{font-size:13px;opacity:.78;margin-top:8px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.badge{
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
+  border-radius:999px;padding:4px 13px;font-size:13px;
+}
 .badge.award{background:#ffd36b;color:#3a2600;border-color:#ffd36b;font-weight:700}
-.btn{display:inline-block;margin-top:22px;background:#fff;color:#0f3d78;font-weight:700;text-decoration:none;border-radius:999px;padding:10px 22px;font-size:16px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{
+  display:inline-block;background:#fff;color:#0f3d78;font-weight:700;
+  text-decoration:none;border-radius:999px;padding:10px 20px;font-size:15px;
+  box-shadow:0 6px 18px rgba(0,0,0,.2);
+}
 .btn:hover{background:#ffd36b}
-.hero img{display:block;width:100%;max-width:560px;border-radius:12px;margin-top:28px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
-nav.toc{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
-nav.toc .wrap{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;padding-top:10px;padding-bottom:10px;font-size:14px}
-nav.toc a{text-decoration:none;color:var(--sub)}
+.btn.ghost{
+  background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45);
+  box-shadow:none;
+}
+.btn.ghost:hover{background:rgba(255,255,255,.26)}
+.hero-photo{
+  width:100%;display:block;border-radius:14px;
+  box-shadow:0 14px 36px rgba(0,0,0,.28);
+}
+
+/* Sticky Navigation */
+nav.toc{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line)}
+nav.toc .wrap{
+  display:flex;gap:18px;overflow-x:auto;white-space:nowrap;
+  padding-top:11px;padding-bottom:11px;font-size:14px;
+}
+nav.toc a{text-decoration:none;color:var(--sub);font-weight:600}
 nav.toc a:hover{color:var(--accent)}
-section{padding:48px 0;border-bottom:1px solid var(--line);scroll-margin-top:64px}
-h2{font-size:26px;margin:0 0 6px}
+
+/* Sections */
+section{padding:52px 0;border-bottom:1px solid var(--line);scroll-margin-top:64px}
+h3[id]{scroll-margin-top:64px}
+h2{font-size:25px;margin:0 0 6px;line-height:1.35}
 h2 .num{color:var(--accent);margin-right:10px}
 .kicker{color:var(--sub);margin:0 0 22px}
-h3{font-size:19px;margin:28px 0 8px}
+h3{font-size:19px;margin:30px 0 10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
 .grid{display:grid;gap:16px}
-.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
 .g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .g4{grid-template-columns:repeat(2,1fr)}
-@media (max-width:640px){.g4{grid-template-columns:1fr}}
 .card h4{margin:0 0 6px;font-size:17px}
 .card p{margin:0;color:var(--sub);font-size:15px}
+.tag{
+  display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;
+  border-radius:999px;background:var(--soft);color:var(--accent);margin-bottom:8px;
+}
+.tag.hot{background:var(--soft2);color:var(--accent2)}
+
+/* TV Spotlight */
+.tv-card{
+  display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:center;
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;
+}
+.tv-card img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line)}
+.tv-info h3{margin:0 0 8px;font-size:21px;line-height:1.35}
+.tv-info p{margin:0 0 12px;color:var(--sub);font-size:15px}
+.tv-box{
+  background:var(--soft2);border:1px solid var(--line);border-radius:10px;
+  padding:12px 14px;font-size:14px;
+}
+.tv-box b{color:var(--accent2)}
+
+/* Before/After Compare Slider (Real Unity Screenshots) */
+.cmp-shell{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;
+}
+.cmp-wrap{
+  position:relative;width:100%;max-width:740px;margin:0 auto;
+  aspect-ratio:470/238;border-radius:12px;overflow:hidden;
+  border:1px solid var(--line);user-select:none;touch-action:none;cursor:ew-resize;
+  --pos:36%;
+}
+.cmp-layer{position:absolute;inset:0}
+.cmp-layer img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.cmp-before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.cmp-divider{
+  position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:#fff;
+  box-shadow:0 0 8px rgba(0,0,0,.65);pointer-events:none;transform:translateX(-1px);
+}
+.cmp-handle{
+  position:absolute;top:50%;left:var(--pos);transform:translate(-50%,-50%);
+  width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;
+  border:2px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.4);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
+  pointer-events:none;
+}
+.cmp-tag{
+  position:absolute;bottom:10px;padding:4px 10px;border-radius:999px;
+  font-size:12px;font-weight:700;background:rgba(15,23,42,.84);color:#fff;
+  border:1px solid rgba(255,255,255,.22);pointer-events:none;
+}
+.cmp-tag.left{left:10px}
+.cmp-tag.right{right:10px;background:rgba(180,83,9,.92)}
+.cmp-controls{
+  max-width:740px;margin:12px auto 0;display:flex;flex-wrap:wrap;
+  justify-content:space-between;align-items:center;gap:10px;
+}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.qbtn{
+  border:1px solid var(--line);background:var(--bg);color:var(--ink);
+  border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;
+}
+.qbtn:hover{border-color:var(--accent)}
+.qbtn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.gain-strip{
+  max-width:740px;margin:16px auto 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;
+}
+.gcard{
+  background:var(--bg);border:1px solid var(--line);border-radius:10px;
+  padding:10px 6px;text-align:center;
+}
+.gcard.hi{border-color:var(--accent);background:var(--soft)}
+.gcard .gm{font-size:12px;color:var(--sub)}
+.gcard .gv{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.gcard.hi .gv{color:var(--accent)}
+
+/* Figures, Formula, Tables */
 figure.fig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
 figure.fig img{display:block;width:100%;height:auto}
-figure.fig.narrow{max-width:420px}
 figure.fig figcaption{font-size:13px;color:#4d5b6b;margin-top:8px}
-.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:26px;text-align:center;background:var(--code);border-radius:12px;padding:16px;margin:16px 0}
-table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel)}
-th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left}
+.formula{
+  font-family:"Cambria Math","Times New Roman",serif;font-size:24px;text-align:center;
+  background:var(--code);border-radius:12px;padding:14px;margin:18px 0;
+}
+table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border-radius:10px;overflow:hidden}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left}
 th{background:var(--soft)}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
-#board th:first-child,#board td:first-child{white-space:nowrap}
-ul.tight,ol.tight{margin:6px 0;padding-left:1.3em}
-ul.tight li,ol.tight li{margin:3px 0}
-.note{font-size:14px;color:var(--sub)}
-.pill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:6px;padding:1px 8px;font-size:13px;margin:2px 4px 2px 0}
-.tl{list-style:none;padding:0;margin:18px 0 0;border-left:3px solid var(--line)}
+table.spec th:first-child,table.spec td:first-child{white-space:nowrap}
+ul.tight,ol.tight{margin:8px 0;padding-left:1.3em}
+ul.tight li,ol.tight li{margin:4px 0}
+.note{font-size:14px;color:var(--sub);margin-top:12px}
+.pill{
+  display:inline-block;background:var(--soft);color:var(--accent);
+  border-radius:6px;padding:2px 9px;font-size:13px;font-weight:600;margin:2px 5px 2px 0;
+}
+
+/* Timeline & Stats */
+.stat{font-size:32px;font-weight:800;line-height:1.15;margin-bottom:4px}
+.tl{list-style:none;padding:0;margin:20px 0 0;border-left:3px solid var(--line)}
 .tl li{position:relative;padding:0 0 18px 22px}
-.tl li::before{content:"";position:absolute;left:-8px;top:6px;width:13px;height:13px;border-radius:50%;background:var(--accent,#2f6fd6)}
-.tl .d{display:block;font-size:13px;color:var(--sub);font-weight:600}
-.stat{font-size:34px;font-weight:800;line-height:1.1}
+.tl li::before{
+  content:"";position:absolute;left:-8px;top:6px;width:13px;height:13px;
+  border-radius:50%;background:var(--accent);
+}
+.tl .d{display:block;font-size:13px;color:var(--sub);font-weight:700}
+
+/* Publications & Footer */
 .pub{margin:0 0 18px}
-.pub+.pub{padding-top:16px;border-top:1px solid var(--line, #dde3ec)}
+.pub+.pub{padding-top:16px;border-top:1px solid var(--line)}
 .pub b{display:block}
 footer{padding:36px 0 56px;color:var(--sub);font-size:13px}
+footer p{margin:0 0 8px}
+
+@media (max-width:760px){
+  .hero-grid,.tv-card,.g4{grid-template-columns:1fr}
+  header.hero{padding:40px 0 36px}
+  .cmp-tag{font-size:10.5px;padding:3px 7px}
+  .gain-strip{gap:5px}
+  .gcard .gv{font-size:16px}
+}
 </style>
 </head>
 <body>
 
 <header class="hero">
   <div class="wrap">
-    <h1>SKY HIGH!!!</h1>
-    <p class="lead">体は数度しか傾かないのに、空では急角度で上昇・下降する。うつ伏せでバランスボードに乗るVR飛行体験。</p>
-    <p class="en">A VR Flight Experience Using Tilt Illusion in a Prone Posture</p>
-    <div class="badges">
-      <span class="badge">ACM VRST 2026 Demo</span>
-      <span class="badge award">ヒューマンインタフェースシンポジウム2026 優秀プレゼンテーション賞</span>
-      <span class="badge">展示で100人以上が体験</span>
+    <div class="hero-grid">
+      <div>
+        <h1>SKY HIGH!!!</h1>
+        <p class="catch">体は数度しか傾かないのに、空では急角度で上昇・下降する。</p>
+        <p class="lead">直径1.8mの手作りバランスボードにうつ伏せで乗って操作する、VR飛行体験です。</p>
+        <p class="en">A VR Flight Experience Using Tilt Illusion in a Prone Posture</p>
+        <div class="badges">
+          <span class="badge award">HIシンポジウム2026 優秀プレゼンテーション賞</span>
+          <span class="badge">ACM VRST 2026 Demo</span>
+          <span class="badge">展示で100人以上が体験</span>
+          <span class="badge">NHK「どえらい大学。」で紹介</span>
+        </div>
+        <div class="hero-actions">
+          <a class="btn" href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials" target="_blank" rel="noopener noreferrer">▶ デモ動画を見る（ACM DL）</a>
+          <a class="btn ghost" href="#compare">VR画面で見比べる ↓</a>
+        </div>
+      </div>
+      <img class="hero-photo" src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けてハンドルを握る体験者">
     </div>
-    <a class="btn" href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials">▶ デモ動画を見る（ACM Digital Libraryの補足資料）</a>
-    <img src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けてハンドルを握る体験者">
   </div>
 </header>
 
 <nav class="toc"><div class="wrap">
-  <a href="#idea">1 アイデア</a><a href="#system">2 全体構成</a><a href="#board">3 入力装置</a>
-  <a href="#gain">4 傾きの誇張</a><a href="#app">5 VRアプリ</a><a href="#history">6 これまでの歩み</a><a href="#pub">7 論文・発表</a><a href="#future">8 課題</a>
+  <a href="#tv">1 テレビ紹介</a>
+  <a href="#compare">2 画面で見比べる</a>
+  <a href="#story">3 開発の工夫と歩み</a>
+  <a href="#system">4 仕組みと入力装置</a>
+  <a href="#app">5 VRアプリ</a>
+  <a href="#pub">6 論文・発表</a>
+  <a href="#future">7 今後の課題</a>
 </div></nav>
 
 <main>
 
-<section id="idea"><div class="wrap">
-  <h2><span class="num">1</span>アイデア：体は小さく、見た目は大きく傾ける</h2>
+<!-- 1. テレビ放送ピックアップ（2026-12-06 21:00 情報解禁後に公開） -->
+<section id="tv"><div class="wrap">
+  <h2><span class="num">1</span>NHK「どえらい大学。」で紹介されます</h2>
+  <p class="kicker">大学の体験展示で取材を受け、番組内で実際に体験していただきました。</p>
+  <div class="tv-card">
+    <img src="img/nhk_doerai_pr.png" alt="NHK「どえらい大学。」PR画像。バランスボードにうつ伏せで乗りVRゴーグルでSKY HIGH!!!を体験する様子と、右上に映るVR高層ビル街のゲーム画面">
+    <div class="tv-info">
+      <span class="tag hot">テレビ紹介</span>
+      <h3>番組内で SKY HIGH!!! を体験</h3>
+      <p>RITSUMEIKAN GLOBAL WEEK 2026（立命館大学 大阪いばらきキャンパス）での展示を取材していただきました。バランスボードに乗って操作している様子と、右上のモニターに映るVR内の街コースを見ることができます。</p>
+      <div class="tv-box">
+        <b>放送予定：</b>2026年12月12日（土）20:30〜21:00（NHK Eテレ）<br>
+        <span style="font-size:12.5px;color:var(--sub);">※番組から提供されたNHKロゴ入りの広報用画像を、加工せずそのまま掲載しています。</span>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<!-- 2. 本物の実機画面 Before/After 比較 -->
+<section id="compare"><div class="wrap">
+  <span id="gain"></span>
+  <h2><span class="num">2</span>同じ4°の傾きでも、VRの見え方はここまで変わる</h2>
+  <p class="kicker">中央のつまみを左右に動かすと、1倍（4°・誇張なし）と10倍（40°）のVR画面を見比べられます。</p>
+  <div class="cmp-shell">
+    <div class="cmp-wrap" id="cmpBox">
+      <div class="cmp-layer">
+        <img src="img/fig1c_g10.jpg" alt="天板4°・ゲイン10倍（40°誇張）のVR実機画面">
+      </div>
+      <div class="cmp-layer cmp-before">
+        <img src="img/fig1c_g1.jpg" alt="天板4°・ゲイン1倍（4°誇張なし）のVR実機画面">
+      </div>
+      <div class="cmp-divider"></div>
+      <div class="cmp-handle" aria-hidden="true">⇄</div>
+      <span class="cmp-tag left">G = 1（4°・そのまま）</span>
+      <span class="cmp-tag right">G = 10（40°・10倍）</span>
+    </div>
+
+    <div class="cmp-controls">
+      <div class="btn-row" id="presetBtns">
+        <button class="qbtn" type="button" data-p="100">G = 1 全体</button>
+        <button class="qbtn active" type="button" data-p="36">見比べる</button>
+        <button class="qbtn" type="button" data-p="0">G = 10 全体</button>
+      </div>
+      <span style="font-size:12.5px;color:var(--sub);">※VRST 2026論文の実機画面（CC BY 4.0）</span>
+    </div>
+
+    <div class="gain-strip">
+      <div class="gcard hi"><div class="gm">区間1 (1×)</div><div class="gv">4°</div></div>
+      <div class="gcard"><div class="gm">区間2 (5×)</div><div class="gv">20°</div></div>
+      <div class="gcard hi"><div class="gm">区間3 (10×)</div><div class="gv">40°</div></div>
+      <div class="gcard"><div class="gm">区間4 (15×)</div><div class="gv">60°</div></div>
+      <div class="gcard"><div class="gm">区間5 (20×)</div><div class="gv">80°</div></div>
+    </div>
+
+    <div class="formula">θ<sub>v</sub> = G · θ<sub>p</sub></div>
+    <p style="margin:0;color:var(--sub);font-size:15px;">
+      機体のピッチ角 θ<sub>v</sub> は、天板の傾き θ<sub>p</sub> に倍率（ゲイン G）を掛けて決めます。コース上に等間隔で置いた4つのチェックポイントを通るたびに、ゲインが <b>1 → 5 → 10 → 15 → 20倍</b> と段階的に上がり、「体の傾き＝機体の傾き」から「体よりはるかに大きく傾いて見える」状態（最大80°）へ移っていきます。
+    </p>
+  </div>
+</div></section>
+
+<!-- 3. 開発の工夫とこれまでの歩み -->
+<section id="story"><div class="wrap">
+  <span id="history"></span>
+  <h2><span class="num">3</span>開発の工夫とこれまでの歩み</h2>
+  <p class="kicker">B3研修のチーム制作から始まり、学生や先生、展示の来場者に体験してもらいながら改善を重ねました。</p>
+
+  <div class="grid g4">
+    <div class="card">
+      <span class="tag">経緯</span>
+      <h4>最初はパルクールを作る予定だった</h4>
+      <p>研究室のB3研修のチーム制作として始まった当初は、パルクールを題材にする予定でした。途中でVRグライダーへ方針を変更し、現在の形につながっています。</p>
+    </div>
+    <div class="card">
+      <span class="tag">装置づくり</span>
+      <h4>電動の台を使わず、ボードを手作り</h4>
+      <p>大きく動く電動の台は高価で、安全面の負担も増えます。円形のバーチ合板、バランストレーナー、発泡ポリスチレンのブロックを組み合わせ、前後4°だけ傾くボードを自作しました。</p>
+    </div>
+    <div class="card">
+      <span class="tag hot">軽量化</span>
+      <h4>重い街シーンの影を切って動作を改善</h4>
+      <p>高層ビル街のシーンは当初約3.8GBあり、描画が重く酔いやすい状態でした。不要なオブジェクトを約400MB削り、街のオブジェクト約1.5万個の影をオフにして動作を軽くしました（Occlusion Cullingも試しましたが、表示の不具合が出たため使いませんでした）。</p>
+    </div>
+    <div class="card">
+      <span class="tag">酔い対策</span>
+      <h4>ガイド矢印は酔いの原因になるため外した</h4>
+      <p>進む方向が分かるように次のリングを示す矢印を作り、表示の切り替えまで試しました。ただ、体験した人から酔いやすいという意見があったため外し、逆走警告の表示と音だけを残しました。</p>
+    </div>
+    <div class="card">
+      <span class="tag">体験の工夫</span>
+      <h4>風と音、ゴール演出、姿勢表示を調整</h4>
+      <p>速度に合わせてサーキュレーターの風と風の音を変え、速さを体でも感じられるようにしました。ゴール後はその場で止めずにそのまま通り抜けてフェードアウトさせ、画面右上の姿勢表示も見やすく調整しました。</p>
+    </div>
+    <div class="card">
+      <span class="tag">展示対応</span>
+      <h4>子ども向けモードと、展示で回しやすい仕組み</h4>
+      <p>展示では、子ども向けに横の操作を抑えた簡単なコース・チュートリアル・専用ランキングを用意しました。来場者が続いてもスムーズに進められるよう、キーボード操作ですぐ開始画面へ戻したりやり直したりできる仕組みも入れています。</p>
+    </div>
+  </div>
+  <p class="note">※ここには学内展示の版での工夫も含みます。学会発表の版は、研究のテーマである傾斜錯覚に絞るため、操作を前後だけにしたシンプルな構成です（次の4〜5章は学会発表の版の説明です）。</p>
+
+  <h3>これまでの歩み</h3>
+  <div class="grid g2">
+    <div class="card"><div class="stat">100人以上</div><p>いばらき×立命館DAYとRITSUMEIKAN GLOBAL WEEKの体験展示で、合わせて100人以上に体験してもらいました。</p></div>
+    <div class="card"><div class="stat">受賞・学会・TV</div><p>国内シンポジウムでの優秀プレゼンテーション賞や国際会議 ACM VRST 2026 Demo での発表を経て、テレビ番組でも紹介されることになりました。</p></div>
+  </div>
+  <ul class="tl">
+    <li><span class="d">2026年2月ごろ</span>研究室のB3研修のチーム制作として開始。当初はパルクールを題材にする予定だったが、途中でVRグライダーに変更。</li>
+    <li><span class="d">2026年5月17日</span><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>（立命館大学 大阪いばらきキャンパス）で体験展示。</li>
+    <li><span class="d">2026年9月</span>ヒューマンインタフェースシンポジウム2026（岡山大学）で発表、優秀プレゼンテーション賞を受賞。</li>
+    <li><span class="d">2026年11月</span><a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">RITSUMEIKAN GLOBAL WEEK 2026</a>（大阪いばらきキャンパス）で体験展示、NHKの取材を受ける。</li>
+    <li><span class="d">2026年11月16〜18日</span>ACM VRST 2026（東北大学、仙台）でデモ発表。</li>
+    <li><span class="d">2026年12月</span>NHK「どえらい大学。」で放送予定。</li>
+  </ul>
+</div></section>
+
+<!-- 4. 研究の仕組み・全体構成・入力装置 -->
+<section id="system"><div class="wrap">
+  <span id="idea"></span>
+  <h2><span class="num">4</span>仕組みと入力装置</h2>
   <p class="kicker">大掛かりな動く台を使わずに、急な角度で飛ぶ感覚を出したい。</p>
+
   <figure class="fig">
     <img src="img/fig1a.jpg" alt="現実では体が少しだけ傾き、VR内では機体が大きく傾く概念図">
     <figcaption>体の小さな傾き θp（最大4°）を、VR内では機体の大きな傾き θv = G・θp（最大80°）として見せる。</figcaption>
   </figure>
+
   <div class="grid g2">
     <div class="card"><h4>これまでの方法</h4><p>代表例のBirdlyのように、うつ伏せで乗るVR飛行体験には、機体の姿勢を台の傾きとして体に伝えるものがあります。この方法で急な角度を伝えるには体も同じだけ大きく傾ける必要があり、通常はモーターなどで動かす台が要ります。安全面の不安が増え、装置も複雑で高価になります。</p></div>
     <div class="card"><h4>この作品の方法</h4><p>体の傾きは最大約4°と小さいまま、VR内の機体の傾きだけを大きく見せます。視覚と同期した体の傾きが、実際より大きく感じられる現象（傾斜錯覚、illusory self-tilt）を利用する狙いです。</p></div>
   </div>
   <p class="note">この現象を「うつ伏せ」で、しかも「自分で傾きを作る」飛行体験に使う研究は、まだ十分に行われていません。うつ伏せを選んだのは、重心の前後移動がそのまま機体の機首の上げ下げ（ピッチ）に対応するためです。</p>
-</div></section>
 
-<section id="system"><div class="wrap">
-  <h2><span class="num">2</span>全体構成</h2>
-  <p class="kicker">天板の傾きをVRアプリに送り、ゲインを掛けて機体に反映する。</p>
+  <h3>システム全体構成</h3>
   <figure class="fig">
     <img src="img/fig2.jpg" alt="構成図：天板の傾きをIMUとArduino Nano ESP32で測ってWebSocketでVRアプリへ送り、倍率を掛けて機体の傾きに反映する">
     <figcaption>バランスボード装置（左）とVRアプリ（右）。両者はWebSocketでつながっている。</figcaption>
   </figure>
   <ol class="tight">
-    <li>体験者が重心を前後に移すと、天板が傾く。</li>
-    <li>天板に付けたIMU（BNO086）が傾きをクォータニオンとして取り、Arduino Nano ESP32 がWebSocketで約100 HzでPCへ送る。</li>
-    <li>PCのUnityアプリが傾きにゲイン G を掛け、機体のピッチ角にする。</li>
-    <li>Meta Quest 3（PCと有線Link）に、大きく傾いた映像が映る。</li>
+    <li>体験者が重心を前後に移すと、天板が傾きます。</li>
+    <li>天板に付けたIMU（BNO086）が傾きをクォータニオンとして取得し、Arduino Nano ESP32 がWebSocketで約100 HzでPCへ送ります。</li>
+    <li>PCのUnityアプリが傾きにゲイン G を掛けて、機体のピッチ角にします。</li>
+    <li>Meta Quest 3（PCと有線Link）に、大きく傾いた映像が映ります。</li>
   </ol>
-</div></section>
 
-<section id="board"><div class="wrap">
-  <h2><span class="num">3</span>入力装置：前後にだけ傾くバランスボード</h2>
-  <p class="kicker">傾きは安全のため約4°までに抑え、動きは前後だけに絞っています。</p>
-  <table>
+  <h3 id="board">入力装置：前後にだけ傾くバランスボード</h3>
+  <table class="spec">
     <tr><th>部品</th><th>内容</th></tr>
     <tr><td>天板</td><td>バーチ合板の円形、直径1800 mm・厚さ30 mm。うつ伏せで乗り、2本のハンドルを握る</td></tr>
     <tr><td>補強板</td><td>八角形、幅1300 mm・厚さ24 mm。天板の下に固定</td></tr>
@@ -143,84 +408,43 @@ footer{padding:36px 0 56px;color:var(--sub);font-size:13px}
   </div>
 </div></section>
 
-<section id="gain"><div class="wrap">
-  <h2><span class="num">4</span>傾きの誇張：線形ゲイン</h2>
-  <p class="kicker">機体のピッチ角を、天板の傾きに倍率（ゲイン）を掛けて決めます。</p>
-  <div class="formula">θ<sub>v</sub> = G · θ<sub>p</sub></div>
-  <div class="grid g2" style="align-items:start">
-    <table>
-      <tr><th class="r">ゲイン G</th><th class="r">天板4°のときの機体の傾き</th></tr>
-      <tr><td class="r">1</td><td class="r">4°</td></tr>
-      <tr><td class="r">5</td><td class="r">20°</td></tr>
-      <tr><td class="r">10</td><td class="r">40°</td></tr>
-      <tr><td class="r">15</td><td class="r">60°</td></tr>
-      <tr><td class="r">20</td><td class="r">80°</td></tr>
-    </table>
-    <figure class="fig narrow" style="margin:0">
-      <img src="img/fig1c.jpg" alt="天板4°のときのVR画面。上がゲイン1、下がゲイン10">
-      <figcaption>天板4°のときのVR画面。上：G = 1（誇張なし）、下：G = 10（40°）。</figcaption>
-    </figure>
-  </div>
-  <h3>1回の飛行の中でゲインが上がっていく</h3>
-  <p>コースに等間隔で置いた4つのチェックポイントで、コースを5区間に分けています。1つ通るたびにゲインが 1 → 5 → 10 → 15 → 20 倍と上がり、「体の傾き＝機体の傾き」から「体よりはるかに大きく傾いて見える」状態へ移っていきます。</p>
-</div></section>
-
+<!-- 5. VRアプリと体験の流れ -->
 <section id="app"><div class="wrap">
-  <h2><span class="num">5</span>VRアプリ</h2>
+  <h2><span class="num">5</span>VRアプリと体験の流れ</h2>
   <p class="kicker">一人称で飛ぶ、約3分の直線コース。</p>
   <ul class="tight">
-    <li>Unity 2022.3.52f1 で作り、Meta Quest 3 をPCに有線（Link）でつないで表示。頭の動きはそのまま反映します。</li>
-    <li>ボードは前後にしか傾かないため、コースは直線。体験者は高度を操作してチェックポイントを通ります。</li>
-    <li>コースは、山の上 → S字に川が流れる峡谷 → 高層ビルの街、の3つの場面です。</li>
-    <li>機体は傾き θv で動く簡単な滑空モデルで飛びます。機首を下げると速くなるため、ゲインが大きいほど、同じ体の傾きでも速度の変化が大きくなります。</li>
+    <li>Unity 2022.3.52f1 で作成し、Meta Quest 3 をPCに有線（Link）でつないで表示します。頭の動きはそのまま反映されます。</li>
+    <li>ボードは前後にしか傾かないためコースは直線で、体験者は高度を操作してチェックポイントを通ります。</li>
+    <li>コースは、<b>山の上 → S字に川が流れる峡谷 → 高層ビルの街</b> の3つの場面です。</li>
+    <li>機体は傾き θ<sub>v</sub> で動く簡単な滑空モデルで飛びます。機首を下げると速くなるため、ゲインが大きいほど、同じ体の傾きでも速度の変化が大きくなります。</li>
     <li>カウントダウンからゴール・リザルト表示までのゲーム進行、リングやチェックポイントの通過判定、タイム・ランキング表示を備えています。</li>
   </ul>
   <h3>体験の流れ</h3>
   <p>スタッフの補助でボードに乗り、VRゴーグルを着けて約3分飛びます。重心を前後に動かして天板を傾け、機体のピッチを操作しながら、等間隔に置かれたチェックポイントを通ってゴールを目指します。</p>
-  <p style="margin-top:14px"><span class="pill">Unity</span><span class="pill">C#</span><span class="pill">Meta Quest 3</span><span class="pill">IMU（BNO086）</span><span class="pill">Arduino Nano ESP32</span><span class="pill">WebSocket</span></p>
+  <p style="margin-top:14px">
+    <span class="pill">Unity</span><span class="pill">C#</span><span class="pill">Meta Quest 3</span>
+    <span class="pill">IMU（BNO086）</span><span class="pill">Arduino Nano ESP32</span><span class="pill">WebSocket</span>
+  </p>
 </div></section>
 
-<section id="history"><div class="wrap">
-  <h2><span class="num">6</span>これまでの歩み</h2>
-  <p class="kicker">B3研修のチーム制作から始まり、体験してもらいながら改善を重ね、大学のイベントでの体験展示と2つの学会発表へ。</p>
-  <div class="grid g2" style="align-items:start">
-    <div class="card"><div class="stat">100人以上</div><p>いばらき×立命館DAYとRITSUMEIKAN GLOBAL WEEKの体験展示で、合わせて100人以上に体験してもらいました。</p></div>
-    <div class="card"><div class="stat">NHK</div><p>NHKの取材を受けました（2026年11月時点で未放送）。</p></div>
-  </div>
-  <ul class="tl">
-    <li><span class="d">2026年2月ごろ</span>研究室のB3研修のチーム制作として開始。最初はパルクールを題材にする予定だったが、途中でVRグライダーに変更。</li>
-    <li><span class="d">2026年5月17日</span><a href="https://www.ritsumei.ac.jp/news/detail?id=4475">いばらき×立命館DAY2026</a>（立命館大学 大阪いばらきキャンパス）で体験展示。</li>
-    <li><span class="d">2026年9月</span>ヒューマンインタフェースシンポジウム2026（岡山大学）で発表し、優秀プレゼンテーション賞を受賞。</li>
-    <li><span class="d">2026年11月</span><a href="https://ibaraki.ritsumei.ac.jp/gw2026/">RITSUMEIKAN GLOBAL WEEK 2026</a>（大阪いばらきキャンパス）で体験展示。</li>
-    <li><span class="d">2026年11月16〜18日</span>ACM VRST 2026（東北大学、仙台）でデモ発表。</li>
-  </ul>
-  <h3>体験してもらいながら改善</h3>
-  <p>展示の前から、研究室の学生や先生方に何度も体験してもらい、意見をもとに調整を重ねました。</p>
-  <div class="grid g4">
-    <div class="card"><h4>酔いにくく、軽快に</h4><p>体験した人の意見をもとに、酔いに配慮して機体の動き方を調整し、入力の遅れや処理の重さも抑えました。</p></div>
-    <div class="card"><h4>初めてでも操作しやすく</h4><p>初めての人でも操作しやすいように調整し、子ども向けには横方向の入力を抑えた簡単なモードも用意しました。</p></div>
-    <div class="card"><h4>風と音で分かりやすく</h4><p>速度に合わせてサーキュレーターの風と風の音を変え、速さを体でも感じられるようにしました。</p></div>
-    <div class="card"><h4>進む方向の案内</h4><p>逆向きに飛ぶと出る逆走の警告表示・警告音を付けました。次のリングを示す矢印も試しましたが、酔いの原因になるという意見を受けて外しました。</p></div>
-  </div>
-  <p class="note">ここに挙げた改善には、学内展示の版での内容も含みます。学会発表の版は、研究のテーマである傾斜錯覚に絞るため、操作を前後だけにしたシンプルな構成です（このページの1〜5は学会発表の版の説明です）。</p>
-</div></section>
-
+<!-- 6. 論文・発表 -->
 <section id="pub"><div class="wrap">
-  <h2><span class="num">7</span>論文・発表</h2>
+  <h2><span class="num">6</span>論文・発表</h2>
   <div class="card">
     <p class="pub"><b>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</b>
     Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura.
     32nd ACM Symposium on Virtual Reality Software and Technology (VRST 2026), Demo, Sendai, Japan, November 2026.
-    <a href="https://doi.org/10.1145/3822517.3849972">doi.org/10.1145/3822517.3849972</a></p>
+    <a href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">doi.org/10.1145/3822517.3849972</a></p>
     <p class="pub"><b>SKY HIGH!!!：腹臥位における傾斜錯覚を利用したVR飛行体験</b>
     新美 秀人, 花光 天朗, 中野 剛, 吉田 悠誠, 渡部 綾一, 森田 磨里絵, 橋口 哲志, 柴田 史久, 木村 朝子.
     ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）.
-    <b style="display:inline;color:var(--accent2)">優秀プレゼンテーション賞（審査員による選考）</b>（<a href="https://jp.his.gr.jp/symposium/award2026/">受賞者一覧</a>）</p>
+    <b style="display:inline;color:var(--accent2)">優秀プレゼンテーション賞（審査員による選考）</b>（<a href="https://jp.his.gr.jp/symposium/award2026/" target="_blank" rel="noopener noreferrer">受賞者一覧</a>）</p>
   </div>
 </div></section>
 
+<!-- 7. 今後の課題 -->
 <section id="future"><div class="wrap">
-  <h2><span class="num">8</span>今後の課題</h2>
+  <h2><span class="num">7</span>今後の課題</h2>
   <ul class="tight">
     <li>今のゲインは、機体の傾きだけでなく速度の変化にも効いているため、2つの影響をまだ切り分けられていません。</li>
     <li>VRST 2026論文では、速度を揃えたうえでゲインが傾きの感じ方・飛行感・VR酔いにどう影響するかを評価することを今後の課題として挙げています。</li>
@@ -232,9 +456,46 @@ footer{padding:36px 0 56px;color:var(--sub);font-size:13px}
 
 <footer><div class="wrap">
   <p>ソースコードは研究室管理のため公開していません。</p>
-  <p>図と写真は上記VRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）のFigure 1・2から引用しました（一部を切り出し、パネル記号を除いて掲載）。</p>
+  <p>図と写真は上記VRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）のFigure 1・2から引用しました（一部を切り出し、パネル記号を除いて掲載）。</p>
   <p>VR空間（本ページのVR画面を含む）には Skybox Series Free（Avionx）と Fantastic City Generator（MasterPixel3D）を使用しています（Standard Unity Asset Store EULA）。</p>
+  <p>NHK「どえらい大学。」PR画像は、番組制作側から広報・HP利用可として提供されたNHKロゴ入り画像をそのまま掲載しています。</p>
 </div></footer>
 
+<script>
+(() => {
+  const box = document.getElementById('cmpBox');
+  if (!box) return;
+  const btns = document.querySelectorAll('#presetBtns .qbtn');
+  let dragging = false;
+
+  function setPos(pct) {
+    box.style.setProperty('--pos', Math.max(0, Math.min(100, pct)) + '%');
+  }
+  function updateFromClientX(clientX) {
+    const rect = box.getBoundingClientRect();
+    setPos(((clientX - rect.left) / rect.width) * 100);
+    btns.forEach(b => b.classList.remove('active'));
+  }
+
+  box.addEventListener('pointerdown', e => {
+    dragging = true;
+    box.setPointerCapture(e.pointerId);
+    updateFromClientX(e.clientX);
+  });
+  box.addEventListener('pointermove', e => {
+    if (dragging) updateFromClientX(e.clientX);
+  });
+  box.addEventListener('pointerup', () => { dragging = false; });
+  box.addEventListener('pointercancel', () => { dragging = false; });
+
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      setPos(Number(btn.dataset.p));
+    });
+  });
+})();
+</script>
 </body>
 </html>
