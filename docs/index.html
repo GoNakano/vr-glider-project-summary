@@ -3,498 +3,1836 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2d4d">
 <title>SKY HIGH!!! | うつ伏せで乗るVR飛行体験</title>
-<meta name="description" content="体は最大4°しか傾かないのに、VRの空では最大80°まで大きく傾く。バランスボードにうつ伏せで乗るVR飛行体験。VRST 2026 Demo、HIシンポジウム2026 優秀プレゼンテーション賞、NHK「どえらい大学。」紹介。">
+<meta name="description" content="バランスボードにうつ伏せで乗り、体を前後に傾けて空を飛ぶVR作品です。VRの国際会議ACM VRST 2026でデモを発表し、HIシンポジウム2026優秀プレゼンテーション賞を受賞しました。">
 <meta property="og:title" content="SKY HIGH!!! | うつ伏せで乗るVR飛行体験">
-<meta property="og:description" content="体は最大4°、VRの空では最大80°。バランスボードにうつ伏せで乗って操作するVR飛行体験。">
+<meta property="og:description" content="現実のボードは前後約4度しか傾きませんが、VRの中では最大80度まで大きく傾きます。チームで開発したVR飛行体験の解説ページです。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gonakano.github.io/vr-glider-project-summary/">
 <meta property="og:image" content="https://gonakano.github.io/vr-glider-project-summary/img/nhk_doerai_pr.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#f6f8fb; --panel:#ffffff; --ink:#14202e; --sub:#4d5b6b; --line:#d9e0e8;
-  --accent:#1f6fd1; --accent2:#c9621c; --soft:#e8f0fb; --soft2:#fff4e6; --code:#eef2f7;
+:root {
+  --sky-deep: #0b2d4d;
+  --sky-mid: #1e6fa8;
+  --sky-pale: #d7ecfa;
+  --amber: #e88b28;
+  --amber-hover: #f49b38;
+  --amber-strong: #9e4f04;
+  --bg: #f5f9fc;
+  --surface: #ffffff;
+  --surface-soft: #e8f3fb;
+  --surface-warm: #fff5e8;
+  --ink: #162330;
+  --muted: #4b6073;
+  --line: #d7e3ec;
+  --shadow: 0 22px 60px -24px rgba(11, 45, 77, 0.28);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --content: 1120px;
+  --font-sans: "M PLUS 1p", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  --font-display: "Outfit", "M PLUS 1p", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:#0e141b; --panel:#16202b; --ink:#e7eef6; --sub:#a3b1c0; --line:#2a3846;
-    --accent:#6aa8ff; --accent2:#ff9d5c; --soft:#1b2a3b; --soft2:#2b2116; --code:#1c2833;
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; background: var(--bg); }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.85;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--sky-mid); text-underline-offset: 4px; }
+a:hover { color: var(--sky-deep); }
+img { display: block; max-width: 100%; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:where(section[id], h3[id]) { scroll-margin-top: 76px; }
+:focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; border-radius: 6px; }
+.sky-hero :focus-visible, .cockpit :focus-visible, .gauge-panel :focus-visible, .site-footer :focus-visible { outline-color: #ffffff; }
+
+.skip-link {
+  position: fixed; top: 12px; left: 12px; z-index: 100;
+  transform: translateY(-180%); padding: 10px 16px;
+  color: var(--sky-deep); background: var(--amber);
+  border-radius: 8px; font-weight: 800; text-decoration: none;
+}
+.skip-link:focus { transform: translateY(0); }
+
+.container { width: min(calc(100% - 40px), var(--content)); margin-inline: auto; }
+.eyebrow {
+  margin: 0 0 8px;
+  color: var(--sky-mid);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.eyebrow--warm { color: var(--amber-strong); }
+.section { padding: clamp(3.4rem, 7vw, 5.2rem) 0; }
+.section--white { background: var(--surface); border-block: 1px solid var(--line); }
+.section-title {
+  margin: 0 0 10px;
+  color: var(--sky-deep);
+  font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.32;
+}
+.section-lead {
+  max-width: 46rem;
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+/* ========== Hero: 空へ傾く入口 ========== */
+.sky-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: min(88svh, 820px);
+  padding-top: clamp(2.4rem, 5.5vw, 4.2rem);
+  color: #ffffff;
+  background: linear-gradient(180deg, #0b2d4d 0%, #144b7c 42%, #1e6fa8 74%, #95cbeb 93%, #d7ecfa 100%);
+  overflow: hidden;
+}
+.sky-backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sky-world { position: absolute; inset: -6%; animation: sky-settle 1.35s cubic-bezier(.22, 1, .36, 1) both; }
+.sky-world svg { width: 100%; height: 100%; display: block; }
+@keyframes sky-settle {
+  0% { transform: rotate(-3.4deg) translateY(26px) scale(1.04); }
+  100% { transform: none; }
+}
+.sky-glider { animation: takeoff 1.45s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes takeoff {
+  0% { opacity: 0; transform: translate(-170px, 72px); }
+  100% { opacity: 1; transform: none; }
+}
+.contrail {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: contrail 1.4s .15s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes contrail { to { stroke-dashoffset: 0; } }
+.rise { animation: rise .85s .2s cubic-bezier(.22, 1, .36, 1) both; }
+.rise--late { animation-delay: .36s; }
+@keyframes rise {
+  0% { opacity: 0; transform: translateY(18px); }
+  100% { opacity: 1; transform: none; }
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.96fr);
+  align-items: center;
+  gap: clamp(1.8rem, 4.5vw, 3.8rem);
+  padding-bottom: clamp(3rem, 6vw, 4.8rem);
+}
+.hero-kicker {
+  margin: 0 0 10px;
+  color: #f4a949;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.hero-copy h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6.5vw, 4.7rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: 0.02em;
+}
+.hero-en {
+  margin: 8px 0 18px;
+  color: rgba(215, 236, 250, 0.88);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+.hero-lead {
+  max-width: 34em;
+  margin: 0 0 22px;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 1.02rem;
+}
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 24px;
+  list-style: none;
+}
+.hero-facts li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: rgba(11, 45, 77, 0.45);
+  border: 1px solid rgba(215, 236, 250, 0.36);
+  color: #ffffff;
+}
+.hero-facts li.award {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--sky-deep);
+}
+.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 22px;
+  border: 1.5px solid var(--amber);
+  border-radius: 999px;
+  color: var(--sky-deep);
+  background: var(--amber);
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+}
+.button:hover {
+  transform: translateY(-2px);
+  background: var(--amber-hover);
+  border-color: var(--amber-hover);
+  color: var(--sky-deep);
+}
+.button--sky {
+  color: #ffffff;
+  background: rgba(11, 45, 77, 0.48);
+  border-color: rgba(215, 236, 250, 0.55);
+}
+.button--sky:hover {
+  color: #ffffff;
+  background: rgba(11, 45, 77, 0.78);
+  border-color: #ffffff;
+}
+
+.cockpit {
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 20px);
+  background: rgba(11, 45, 77, 0.76);
+  border: 1px solid rgba(215, 236, 250, 0.3);
+  border-radius: 18px;
+  box-shadow: 0 28px 60px -24px rgba(11, 45, 77, 0.65);
+  backdrop-filter: blur(12px);
+}
+.cockpit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 0.84rem;
+}
+.cockpit-title {
+  color: var(--sky-pale);
+  font-weight: 700;
+}
+.cockpit-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+.cockpit-metric b { color: #f4a949; }
+.cockpit-photo {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(215, 236, 250, 0.22);
+}
+.cockpit-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: rgba(215, 236, 250, 0.9);
+}
+.cockpit-jump {
+  color: #f4a949;
+  font-weight: 800;
+  text-decoration: none;
+}
+.cockpit-jump:hover { color: #ffffff; text-decoration: underline; }
+
+.cloud-edge { position: relative; z-index: 3; margin-top: -1px; line-height: 0; }
+.cloud-edge svg { display: block; width: 100%; height: clamp(42px, 6vw, 84px); }
+
+/* ========== Sticky Navigation ========== */
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(245, 249, 252, 0.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+.site-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: 12px 0;
+  font-size: 0.88rem;
+}
+.site-nav a {
+  position: relative;
+  padding: 4px 0;
+  color: var(--muted);
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+.site-nav a:hover, .site-nav a.is-active { color: var(--sky-deep); }
+.site-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -12px;
+  height: 3px;
+  background: var(--amber);
+  transform: scaleX(0);
+  transition: transform 200ms ease;
+}
+.site-nav a.is-active::after { transform: scaleX(1); }
+
+/* ========== Interactive 1: Real VR Compare Slider ========== */
+.interactive-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: var(--shadow);
+}
+.interactive-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+}
+.op-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--surface-warm);
+  border: 1px solid rgba(232, 139, 40, 0.45);
+  color: var(--amber-strong);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+.op-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 0 0 rgba(232, 139, 40, 0.55);
+  animation: pulse-dot 1.8s infinite;
+}
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 rgba(232, 139, 40, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(232, 139, 40, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(232, 139, 40, 0); }
+}
+.cmp-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--sky-deep);
+  font-variant-numeric: tabular-nums;
+}
+.cmp-readout span {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+}
+.cmp-readout span.hi {
+  background: var(--sky-deep);
+  color: #ffffff;
+}
+.cmp-readout span.hi b { color: #f4a949; }
+
+.cmp-stage {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  aspect-ratio: 470 / 238;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: ew-resize;
+  --pos: 36%;
+}
+.cmp-clip-box {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--sky-deep);
+}
+.cmp-layer { position: absolute; inset: 0; }
+.cmp-layer img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.cmp-before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.cmp-divider {
+  position: absolute; top: 0; bottom: 0; left: var(--pos);
+  width: 3px; background: #ffffff;
+  box-shadow: 0 0 12px rgba(11, 45, 77, 0.65);
+  pointer-events: none;
+  transform: translateX(-1.5px);
+}
+.cmp-handle {
+  position: absolute; top: 50%; left: var(--pos);
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--amber);
+  color: var(--sky-deep);
+  border: 3px solid #ffffff;
+  box-shadow: 0 8px 22px rgba(11, 45, 77, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800; font-size: 18px;
+  pointer-events: none;
+  transition: transform 140ms ease;
+}
+.cmp-stage.is-dragging .cmp-handle { transform: translate(-50%, -50%) scale(1.08); }
+.cmp-guide {
+  position: absolute;
+  top: calc(50% - 48px);
+  left: clamp(64px, var(--pos), calc(100% - 64px));
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(11, 45, 77, 0.9);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+.cmp-guide.is-hidden { display: none; }
+.cmp-tag {
+  position: absolute; bottom: 12px;
+  padding: 5px 11px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 800;
+  color: #ffffff; pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+.cmp-tag.is-hidden { opacity: 0; }
+.cmp-tag--left { left: 12px; background: rgba(11, 45, 77, 0.86); }
+.cmp-tag--right { right: 12px; background: rgba(158, 79, 4, 0.92); }
+
+.cmp-controls {
+  max-width: 820px;
+  margin: 14px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--sky-deep);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.chip-btn:hover { border-color: var(--sky-mid); background: var(--surface-soft); }
+.chip-btn[aria-pressed="true"] {
+  background: var(--sky-deep);
+  border-color: var(--sky-deep);
+  color: #ffffff;
+}
+.disclosure-note {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+  border-left: 3px solid var(--sky-mid);
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+/* ========== Interactive 2: 5-Stage Flight Pitch Instrument ========== */
+.gauge-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(20px, 3.5vw, 36px);
+  align-items: center;
+  padding: clamp(20px, 3vw, 30px);
+  border-radius: var(--radius-lg);
+  color: #ffffff;
+  background: linear-gradient(155deg, #0b2d4d 0%, #113d67 60%, #175285 100%);
+  box-shadow: var(--shadow);
+}
+.gauge-dial-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.gauge-svg {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  display: block;
+}
+@media (pointer: fine) {
+  .gauge-svg { cursor: ns-resize; }
+}
+.gauge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  font-size: 0.82rem;
+  color: var(--sky-pale);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend-swatch--real { background: #8fd3ff; }
+.legend-swatch--vr { background: #e88b28; }
+
+.gauge-readouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.readout-box {
+  padding: 12px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(215, 236, 250, 0.22);
+  text-align: center;
+}
+.readout-box--accent {
+  background: rgba(232, 139, 40, 0.18);
+  border-color: rgba(232, 139, 40, 0.65);
+}
+.readout-label {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--sky-pale);
+  margin-bottom: 2px;
+}
+.readout-num {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.readout-box--accent .readout-num { color: #f4a949; }
+
+.gain-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.gain-btn {
+  padding: 9px 4px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(215, 236, 250, 0.3);
+  background: rgba(11, 45, 77, 0.55);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+.gain-btn:hover { border-color: #ffffff; transform: translateY(-1px); }
+.gain-btn[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--sky-deep);
+}
+.slider-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(11, 45, 77, 0.55);
+  border: 1px solid rgba(215, 236, 250, 0.24);
+  margin-bottom: 14px;
+}
+.slider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.slider-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mini-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(215, 236, 250, 0.45);
+  background: transparent;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mini-btn[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--sky-deep);
+}
+.tilt-range {
+  width: 100%;
+  accent-color: var(--amber);
+  cursor: pointer;
+  height: 24px;
+}
+.slider-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: rgba(215, 236, 250, 0.84);
+}
+.stage-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+.stage-desc strong { color: #f4a949; }
+.gauge-status {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--sky-pale);
+  min-height: 1.4em;
+}
+.formula-strip {
+  margin-top: 18px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.formula-math {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--sky-deep);
+  letter-spacing: 0.03em;
+}
+.formula-explain {
+  margin: 0;
+  flex: 1 1 320px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ========== TV Section ========== */
+.tv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 38px);
+  align-items: center;
+}
+.tv-photo {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+.tv-info h3 {
+  margin: 0 0 10px;
+  color: var(--sky-deep);
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+.tv-info p { margin: 0 0 14px; color: var(--muted); }
+.tv-schedule {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--surface-warm);
+  border: 1px solid rgba(232, 139, 40, 0.38);
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+.tv-schedule strong { color: var(--amber-strong); }
+.tv-credit { margin: 10px 0 0; font-size: 0.82rem; color: var(--muted); }
+
+/* ========== Story & Timeline ========== */
+.craft-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.craft-card {
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--sky-mid);
+  border-radius: var(--radius-md);
+}
+.craft-card--warm { border-top-color: var(--amber); }
+.craft-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--sky-mid);
+}
+.craft-card--warm .craft-label { color: var(--amber-strong); }
+.craft-card h3 {
+  margin: 0 0 8px;
+  color: var(--sky-deep);
+  font-size: 1.08rem;
+  line-height: 1.4;
+}
+.craft-card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+
+.sub-heading {
+  margin: 44px 0 18px;
+  color: var(--sky-deep);
+  font-size: 1.28rem;
+  font-weight: 800;
+}
+.recognition-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: clamp(24px, 4.5vw, 48px);
+  align-items: start;
+}
+.rec-list, .timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rec-list li {
+  display: grid;
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rec-list li:first-child { padding-top: 4px; }
+.rec-tag { font-size: 0.8rem; font-weight: 800; color: var(--sky-mid); }
+.rec-tag--award { color: var(--amber-strong); }
+.rec-list strong { display: block; color: var(--ink); font-size: 0.98rem; }
+.rec-list p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+
+.timeline li {
+  display: grid;
+  grid-template-columns: 8.6rem minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.timeline li:first-child { padding-top: 4px; }
+.timeline time {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--sky-mid);
+}
+.timeline p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+/* ========== System, Board, App ========== */
+.fig-box {
+  margin: 0 0 22px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.fig-box img { width: 100%; height: auto; }
+.fig-box figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.info-box {
+  padding: 20px 22px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.section:not(.section--white) .info-box { background: var(--surface); }
+.info-box h4 { margin: 0 0 8px; color: var(--sky-deep); font-size: 1.02rem; }
+.info-box p { margin: 0; color: var(--muted); font-size: 0.93rem; }
+
+.step-list {
+  margin: 0;
+  padding-left: 1.35em;
+  color: var(--ink);
+}
+.step-list li { margin: 6px 0; }
+
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  font-size: 0.94rem;
+}
+.spec-table th, .spec-table td {
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.spec-table th { background: var(--surface-soft); color: var(--sky-deep); font-weight: 800; }
+.spec-table th:first-child, .spec-table td:first-child { white-space: nowrap; font-weight: 700; color: var(--sky-deep); }
+.spec-table tr:last-child td { border-bottom: 0; }
+
+.tech-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 18px 0 0;
+  list-style: none;
+}
+.tech-tags li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  color: var(--sky-deep);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+/* ========== Publications & Future ========== */
+.pub-card {
+  padding: 24px 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.pub-item { margin: 0; padding: 0; color: var(--muted); font-size: 0.94rem; }
+.pub-item + .pub-item { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.pub-item strong { display: block; color: var(--sky-deep); font-size: 1rem; margin-bottom: 4px; }
+.award-inline { color: var(--amber-strong); font-weight: 800; }
+
+/* ========== Footer ========== */
+.site-footer {
+  padding: 40px 0 52px;
+  color: rgba(215, 236, 250, 0.86);
+  background: var(--sky-deep);
+  font-size: 0.84rem;
+  line-height: 1.8;
+}
+.site-footer a { color: #f4a949; }
+.site-footer p { margin: 0 0 8px; }
+.site-footer p:last-child { margin-bottom: 0; }
+
+/* ========== Responsive ========== */
+@media (max-width: 900px) {
+  .hero-content, .gauge-panel, .tv-grid, .recognition-grid { grid-template-columns: 1fr; }
+  .sky-hero { min-height: auto; }
+  .ladder, .sky-glider, .contrail { display: none; }
+}
+@media (max-width: 720px) {
+  .container { width: min(calc(100% - 28px), var(--content)); }
+  .craft-grid, .two-col, .three-col { grid-template-columns: 1fr; }
+  .rec-list li, .timeline li { grid-template-columns: 1fr; gap: 2px; }
+  .cmp-tag { font-size: 0.72rem; padding: 4px 8px; }
+  .cmp-handle { width: 42px; height: 42px; font-size: 16px; }
+  .gain-buttons { gap: 6px; }
+  .readout-box { padding: 10px 6px; }
+}
+
+/* ========== Reduced Motion ========== */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .sky-world, .sky-glider, .contrail, .rise, .op-dot {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
   }
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;background:var(--bg);color:var(--ink);
-  font-family:"Hiragino Sans","Yu Gothic UI","Yu Gothic","Meiryo",system-ui,sans-serif;
-  line-height:1.8;font-size:16px;
-}
-a{color:var(--accent)}
-.wrap{max-width:980px;margin:0 auto;padding:0 20px}
-
-/* Hero (2-column on desktop) */
-header.hero{
-  background:linear-gradient(155deg,#0d3569 0%,#1d68c7 52%,#69a8ff 100%);
-  color:#fff;padding:56px 0 48px;
-}
-.hero-grid{
-  display:grid;grid-template-columns:1.15fr 1fr;gap:32px;align-items:center;
-}
-.hero h1{font-size:clamp(40px,7vw,66px);margin:0;letter-spacing:1px;line-height:1.08}
-.hero .catch{font-size:clamp(19px,2.5vw,23px);font-weight:700;margin:14px 0 6px;line-height:1.45}
-.hero .lead{font-size:clamp(15px,1.9vw,17px);margin:0;opacity:.92}
-.hero .en{font-size:13px;opacity:.78;margin-top:8px}
-.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.badge{
-  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);
-  border-radius:999px;padding:4px 13px;font-size:13px;
-}
-.badge.award{background:#ffd36b;color:#3a2600;border-color:#ffd36b;font-weight:700}
-.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.btn{
-  display:inline-block;background:#fff;color:#0f3d78;font-weight:700;
-  text-decoration:none;border-radius:999px;padding:10px 20px;font-size:15px;
-  box-shadow:0 6px 18px rgba(0,0,0,.2);
-}
-.btn:hover{background:#ffd36b}
-.btn.ghost{
-  background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.45);
-  box-shadow:none;
-}
-.btn.ghost:hover{background:rgba(255,255,255,.26)}
-.hero-photo{
-  width:100%;display:block;border-radius:14px;
-  box-shadow:0 14px 36px rgba(0,0,0,.28);
-}
-
-/* Sticky Navigation */
-nav.toc{position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--line)}
-nav.toc .wrap{
-  display:flex;gap:18px;overflow-x:auto;white-space:nowrap;
-  padding-top:11px;padding-bottom:11px;font-size:14px;
-}
-nav.toc a{text-decoration:none;color:var(--sub);font-weight:600}
-nav.toc a:hover{color:var(--accent)}
-
-/* Sections */
-section{padding:52px 0;border-bottom:1px solid var(--line);scroll-margin-top:64px}
-h3[id]{scroll-margin-top:64px}
-h2{font-size:25px;margin:0 0 6px;line-height:1.35}
-h2 .num{color:var(--accent);margin-right:10px}
-.kicker{color:var(--sub);margin:0 0 22px}
-h3{font-size:19px;margin:30px 0 10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
-.grid{display:grid;gap:16px}
-.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-.g4{grid-template-columns:repeat(2,1fr)}
-.card h4{margin:0 0 6px;font-size:17px}
-.card p{margin:0;color:var(--sub);font-size:15px}
-.tag{
-  display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;
-  border-radius:999px;background:var(--soft);color:var(--accent);margin-bottom:8px;
-}
-.tag.hot{background:var(--soft2);color:var(--accent2)}
-
-/* TV Spotlight */
-.tv-card{
-  display:grid;grid-template-columns:1.25fr 1fr;gap:24px;align-items:center;
-  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;
-}
-.tv-card img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line)}
-.tv-info h3{margin:0 0 8px;font-size:21px;line-height:1.35}
-.tv-info p{margin:0 0 12px;color:var(--sub);font-size:15px}
-.tv-box{
-  background:var(--soft2);border:1px solid var(--line);border-radius:10px;
-  padding:12px 14px;font-size:14px;
-}
-.tv-box b{color:var(--accent2)}
-
-/* Before/After Compare Slider (Real Unity Screenshots) */
-.cmp-shell{
-  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;
-}
-.cmp-wrap{
-  position:relative;width:100%;max-width:740px;margin:0 auto;
-  aspect-ratio:470/238;border-radius:12px;overflow:hidden;
-  border:1px solid var(--line);user-select:none;touch-action:none;cursor:ew-resize;
-  --pos:36%;
-}
-.cmp-layer{position:absolute;inset:0}
-.cmp-layer img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.cmp-before{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
-.cmp-divider{
-  position:absolute;top:0;bottom:0;left:var(--pos);width:2px;background:#fff;
-  box-shadow:0 0 8px rgba(0,0,0,.65);pointer-events:none;transform:translateX(-1px);
-}
-.cmp-handle{
-  position:absolute;top:50%;left:var(--pos);transform:translate(-50%,-50%);
-  width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;
-  border:2px solid #fff;box-shadow:0 4px 16px rgba(0,0,0,.4);
-  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;
-  pointer-events:none;
-}
-.cmp-tag{
-  position:absolute;bottom:10px;padding:4px 10px;border-radius:999px;
-  font-size:12px;font-weight:700;background:rgba(15,23,42,.84);color:#fff;
-  border:1px solid rgba(255,255,255,.22);pointer-events:none;
-}
-.cmp-tag.left{left:10px}
-.cmp-tag.right{right:10px;background:rgba(180,83,9,.92)}
-.cmp-controls{
-  max-width:740px;margin:12px auto 0;display:flex;flex-wrap:wrap;
-  justify-content:space-between;align-items:center;gap:10px;
-}
-.btn-row{display:flex;flex-wrap:wrap;gap:8px}
-.qbtn{
-  border:1px solid var(--line);background:var(--bg);color:var(--ink);
-  border-radius:8px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer;
-}
-.qbtn:hover{border-color:var(--accent)}
-.qbtn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-.gain-strip{
-  max-width:740px;margin:16px auto 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;
-}
-.gcard{
-  background:var(--bg);border:1px solid var(--line);border-radius:10px;
-  padding:10px 6px;text-align:center;
-}
-.gcard.hi{border-color:var(--accent);background:var(--soft)}
-.gcard .gm{font-size:12px;color:var(--sub)}
-.gcard .gv{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
-.gcard.hi .gv{color:var(--accent)}
-
-/* Figures, Formula, Tables */
-figure.fig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin:18px 0}
-figure.fig img{display:block;width:100%;height:auto}
-figure.fig figcaption{font-size:13px;color:#4d5b6b;margin-top:8px}
-.formula{
-  font-family:"Cambria Math","Times New Roman",serif;font-size:24px;text-align:center;
-  background:var(--code);border-radius:12px;padding:14px;margin:18px 0;
-}
-table{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border-radius:10px;overflow:hidden}
-th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left}
-th{background:var(--soft)}
-td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
-table.spec th:first-child,table.spec td:first-child{white-space:nowrap}
-ul.tight,ol.tight{margin:8px 0;padding-left:1.3em}
-ul.tight li,ol.tight li{margin:4px 0}
-.note{font-size:14px;color:var(--sub);margin-top:12px}
-.pill{
-  display:inline-block;background:var(--soft);color:var(--accent);
-  border-radius:6px;padding:2px 9px;font-size:13px;font-weight:600;margin:2px 5px 2px 0;
-}
-
-/* Timeline & Stats */
-.stat{font-size:32px;font-weight:800;line-height:1.15;margin-bottom:4px}
-.tl{list-style:none;padding:0;margin:20px 0 0;border-left:3px solid var(--line)}
-.tl li{position:relative;padding:0 0 18px 22px}
-.tl li::before{
-  content:"";position:absolute;left:-8px;top:6px;width:13px;height:13px;
-  border-radius:50%;background:var(--accent);
-}
-.tl .d{display:block;font-size:13px;color:var(--sub);font-weight:700}
-
-/* Publications & Footer */
-.pub{margin:0 0 18px}
-.pub+.pub{padding-top:16px;border-top:1px solid var(--line)}
-.pub b{display:block}
-footer{padding:36px 0 56px;color:var(--sub);font-size:13px}
-footer p{margin:0 0 8px}
-
-@media (max-width:760px){
-  .hero-grid,.tv-card,.g4{grid-template-columns:1fr}
-  header.hero{padding:40px 0 36px}
-  .cmp-tag{font-size:10.5px;padding:3px 7px}
-  .gain-strip{gap:5px}
-  .gcard .gv{font-size:16px}
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">本文へ移動</a>
 
-<header class="hero">
-  <div class="wrap">
-    <div class="hero-grid">
-      <div>
-        <h1>SKY HIGH!!!</h1>
-        <p class="catch">体は数度しか傾かないのに、空では急角度で上昇・下降する。</p>
-        <p class="lead">直径1.8mの手作りバランスボードにうつ伏せで乗って操作する、VR飛行体験です。</p>
-        <p class="en">A VR Flight Experience Using Tilt Illusion in a Prone Posture</p>
-        <div class="badges">
-          <span class="badge award">HIシンポジウム2026 優秀プレゼンテーション賞</span>
-          <span class="badge">ACM VRST 2026 Demo</span>
-          <span class="badge">展示で100人以上が体験</span>
-          <span class="badge">NHK「どえらい大学。」で紹介</span>
-        </div>
-        <div class="hero-actions">
-          <a class="btn" href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials" target="_blank" rel="noopener noreferrer">▶ デモ動画を見る（ACM DL）</a>
-          <a class="btn ghost" href="#compare">VR画面で見比べる ↓</a>
-        </div>
-      </div>
-      <img class="hero-photo" src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けてハンドルを握る体験者">
+<header class="sky-hero">
+  <div class="sky-backdrop" aria-hidden="true">
+    <div class="sky-world">
+      <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <radialGradient id="sky-sun" cx="76%" cy="22%" r="36%">
+            <stop offset="0%" stop-color="#fff5de" stop-opacity="0.45" />
+            <stop offset="45%" stop-color="#d7ecfa" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#1e6fa8" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="820" fill="url(#sky-sun)" />
+        <g class="ladder" stroke="#d7ecfa" stroke-opacity="0.22" stroke-width="1.2">
+          <line x1="80" y1="430" x2="1360" y2="430" stroke-dasharray="6 10" />
+          <line x1="680" y1="350" x2="760" y2="350" />
+          <line x1="695" y1="270" x2="745" y2="270" />
+          <line x1="695" y1="510" x2="745" y2="510" />
+        </g>
+        <path d="M-60 660 Q220 590 480 640 T1060 615 T1520 650 L1520 840 L-60 840 Z" fill="#d7ecfa" fill-opacity="0.22" />
+        <path d="M-60 725 Q300 660 640 715 T1240 680 T1520 710 L1520 840 L-60 840 Z" fill="#ffffff" fill-opacity="0.26" />
+        <path class="contrail" pathLength="100" d="M-40 330 Q300 285 662 162" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round" />
+        <g class="sky-glider">
+          <g transform="translate(712, 146) rotate(-20) scale(.86)">
+            <path d="M-54 8 L8 -8 L64 -2 L6 12 Z" fill="#ffffff" />
+            <path d="M-24 -2 L-44 -20 L-32 2 Z" fill="#d7ecfa" />
+            <circle cx="62" cy="-2" r="3.2" fill="#e88b28" />
+          </g>
+        </g>
+      </svg>
     </div>
+  </div>
+
+  <div class="container hero-content">
+    <div class="hero-copy rise">
+      <p class="hero-kicker">チーム制作のVR作品</p>
+      <h1>SKY HIGH!!!</h1>
+      <p class="hero-en">A VR Flight Experience Using Tilt Illusion in a Prone Posture</p>
+      <p class="hero-lead">うつ伏せでバランスボードに乗り、体を前後に傾けてグライダーを操るVR作品です。現実のボードは前後約4度しか傾きませんが、VRの中では機体が最大80度まで大きく傾きます。</p>
+      <ul class="hero-facts" aria-label="主な実績">
+        <li class="award">HIシンポジウム2026 優秀プレゼンテーション賞</li>
+        <li>VRの国際会議でデモ発表</li>
+        <li>2つの展示で100人以上が体験</li>
+        <li>NHK Eテレ「どえらい大学。」で紹介予定</li>
+      </ul>
+      <div class="hero-cta">
+        <a class="button" href="#compare">1倍と10倍のVR画面を比べる</a>
+        <a class="button button--sky" href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials" target="_blank" rel="noopener noreferrer">デモ動画を見る（ACM論文ページ）</a>
+      </div>
+    </div>
+
+    <div class="cockpit rise rise--late">
+      <div class="cockpit-head">
+        <span class="cockpit-title">ボードに乗って体験する様子</span>
+        <span class="cockpit-metric">ボード 約4° → VR <b>80°</b></span>
+      </div>
+      <img class="cockpit-photo" src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けて2本のハンドルを握る体験者">
+      <div class="cockpit-foot">
+        <span>直径1.8 mの円形ボードにうつ伏せで乗ります。</span>
+        <a class="cockpit-jump" href="#instrument">角度計を試す ↓</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="cloud-edge" aria-hidden="true">
+    <svg viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0 44 Q180 4 410 38 T880 34 T1240 24 Q1350 18 1440 40 L1440 90 L0 90 Z" fill="#f5f9fc" /></svg>
   </div>
 </header>
 
-<nav class="toc"><div class="wrap">
-  <a href="#tv">1 テレビ紹介</a>
-  <a href="#compare">2 画面で見比べる</a>
-  <a href="#story">3 開発の工夫と歩み</a>
-  <a href="#system">4 仕組みと入力装置</a>
-  <a href="#app">5 VRアプリ</a>
-  <a href="#pub">6 論文・発表</a>
-  <a href="#future">7 今後の課題</a>
-</div></nav>
+<nav class="site-nav" aria-label="ページ内の目次">
+  <div class="container site-nav-inner">
+    <a href="#compare">画面を比べる</a>
+    <a href="#instrument">角度計を試す</a>
+    <a href="#tv">テレビ紹介</a>
+    <a href="#story">開発の工夫と歩み</a>
+    <a href="#system">仕組みと装置</a>
+    <a href="#pub">論文・受賞・課題</a>
+  </div>
+</nav>
 
-<main>
+<main id="main-content">
 
-<!-- 1. テレビ放送ピックアップ（2026-12-06 21:00 情報解禁後に公開） -->
-<section id="tv"><div class="wrap">
-  <h2><span class="num">1</span>NHK「どえらい大学。」で紹介されます</h2>
-  <p class="kicker">大学の体験展示で取材を受け、番組内で実際に体験していただきました。</p>
-  <div class="tv-card">
-    <img src="img/nhk_doerai_pr.png" alt="NHK「どえらい大学。」PR画像。バランスボードにうつ伏せで乗りVRゴーグルでSKY HIGH!!!を体験する様子と、右上に映るVR高層ビル街のゲーム画面">
-    <div class="tv-info">
-      <span class="tag hot">テレビ紹介</span>
-      <h3>番組内で SKY HIGH!!! を体験</h3>
-      <p>RITSUMEIKAN GLOBAL WEEK 2026（立命館大学 大阪いばらきキャンパス）での展示を取材していただきました。バランスボードに乗って操作している様子と、右上のモニターに映るVR内の街コースを見ることができます。</p>
-      <div class="tv-box">
-        <b>放送予定：</b>2026年12月12日（土）20:30〜21:00（NHK Eテレ）<br>
-        <span style="font-size:12.5px;color:var(--sub);">※番組から提供されたNHKロゴ入りの広報用画像を、加工せずそのまま掲載しています。</span>
+<!-- 1. 本物の実機VR画面を触って比べる -->
+<section class="section" id="compare">
+  <div class="container">
+    <p class="eyebrow">VR画面の比較</p>
+    <h2 class="section-title">同じ4度の傾きでも、VRの見え方はここまで変わります</h2>
+    <p class="section-lead">中央のつまみを左右に動かすと、誇張なしの1倍と10倍のVR画面を見比べられます。左右の矢印キーや下のボタンでも切り替えられます。</p>
+
+    <div class="interactive-card">
+      <div class="interactive-bar">
+        <span class="op-pill"><span class="op-dot" aria-hidden="true"></span>ドラッグ・矢印キーで操作</span>
+        <div class="cmp-readout" aria-live="polite">
+          <span>天板の傾き 4.0°</span>
+          <span>左：1倍 4°</span>
+          <span class="hi">右：10倍 <b>40°</b></span>
+        </div>
       </div>
+
+      <div
+        class="cmp-stage"
+        id="cmpStage"
+        tabindex="0"
+        role="slider"
+        aria-label="1倍と10倍のVR画面の比較位置"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="36"
+        aria-valuetext="左の1倍の画面が幅の36％を占めています"
+      >
+        <div class="cmp-clip-box">
+          <div class="cmp-layer">
+            <img src="img/fig1c_g10.jpg" alt="天板4度・倍率10倍で機体が40度傾いたVR実機画面">
+          </div>
+          <div class="cmp-layer cmp-before">
+            <img src="img/fig1c_g1.jpg" alt="天板4度・倍率1倍で誇張なしのVR実機画面">
+          </div>
+          <div class="cmp-divider"></div>
+          <span class="cmp-tag cmp-tag--left" id="cmpTagLeft">1倍（4°）</span>
+          <span class="cmp-tag cmp-tag--right" id="cmpTagRight">10倍（40°）</span>
+        </div>
+        <div class="cmp-handle" aria-hidden="true">⇄</div>
+        <div class="cmp-guide" id="cmpGuide" aria-hidden="true">左右にドラッグ</div>
+      </div>
+
+      <div class="cmp-controls">
+        <div class="btn-group" id="cmpPresets" role="group" aria-label="比較位置の切り替え">
+          <button class="chip-btn" type="button" data-pos="100" aria-pressed="false">1倍の画面だけを見る</button>
+          <button class="chip-btn" type="button" data-pos="36" aria-pressed="true">並べて見比べる</button>
+          <button class="chip-btn" type="button" data-pos="0" aria-pressed="false">10倍の画面だけを見る</button>
+        </div>
+        <span style="font-size:0.84rem;color:var(--muted);">画像はVRST 2026論文に掲載された実機画面です（CC BY 4.0）。</span>
+      </div>
+
+      <p class="disclosure-note">この比較スライダーのコードは仕組みを伝えるために生成AIで作成し、人が仕様と動作を確認しました。実際のVR作品は、チームがUnityで開発し、Meta Quest 3で動かしています。</p>
     </div>
   </div>
-</div></section>
+</section>
 
-<!-- 2. 本物の実機画面 Before/After 比較 -->
-<section id="compare"><div class="wrap">
+<!-- 2. 5区間の角度計を動かして試す -->
+<section class="section section--white" id="instrument">
   <span id="gain"></span>
-  <h2><span class="num">2</span>同じ4°の傾きでも、VRの見え方はここまで変わる</h2>
-  <p class="kicker">中央のつまみを左右に動かすと、1倍（4°・誇張なし）と10倍（40°）のVR画面を見比べられます。</p>
-  <div class="cmp-shell">
-    <div class="cmp-wrap" id="cmpBox">
-      <div class="cmp-layer">
-        <img src="img/fig1c_g10.jpg" alt="天板4°・ゲイン10倍（40°誇張）のVR実機画面">
+  <div class="container">
+    <p class="eyebrow">倍率の変化</p>
+    <h2 class="section-title">1回の飛行で倍率が1倍から20倍へ上がります</h2>
+    <p class="section-lead">倍率を選び、つまみでボードの傾きを変えると、現実のボードとVR内の機体の角度差を角度計で確かめられます。</p>
+
+    <div class="gauge-panel" data-pitch-gauge>
+      <div class="gauge-dial-wrap">
+        <svg class="gauge-svg" id="gaugeSvg" viewBox="-8 0 336 324" role="img" aria-label="現実のボードの傾きとVR内の機体の傾きを比べる角度計">
+          <defs>
+            <clipPath id="dialClip"><circle cx="160" cy="162" r="122" /></clipPath>
+            <linearGradient id="skyDial" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0b2d4d" />
+              <stop offset="100%" stop-color="#2c84c2" />
+            </linearGradient>
+            <linearGradient id="groundDial" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#17344d" />
+              <stop offset="100%" stop-color="#081a2c" />
+            </linearGradient>
+          </defs>
+          <!-- Outer ring -->
+          <circle cx="160" cy="162" r="142" fill="rgba(255,255,255,0.04)" stroke="rgba(215,236,250,0.28)" stroke-width="1.5" />
+          <!-- Dial ticks -->
+          <g stroke="rgba(215,236,250,0.45)" stroke-width="1.5">
+            <line x1="160" y1="22" x2="160" y2="32" />
+            <line x1="160" y1="292" x2="160" y2="302" />
+            <line x1="20" y1="162" x2="30" y2="162" />
+            <line x1="290" y1="162" x2="300" y2="162" />
+          </g>
+          <text x="160" y="14" fill="#d7ecfa" font-family="M PLUS 1p, Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">機首上げ -80°</text>
+          <text x="160" y="318" fill="#d7ecfa" font-family="M PLUS 1p, Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">機首下げ +80°</text>
+          <text x="5" y="166" fill="#d7ecfa" font-family="Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">0°</text>
+          <text x="315" y="166" fill="#d7ecfa" font-family="Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">0°</text>
+
+          <!-- Artificial horizon moving with VR pitch -->
+          <g clip-path="url(#dialClip)">
+            <g id="horizonGroup">
+              <rect x="0" y="-138" width="320" height="300" fill="url(#skyDial)" />
+              <rect x="0" y="162" width="320" height="300" fill="url(#groundDial)" />
+              <line x1="20" y1="162" x2="300" y2="162" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.8" />
+              <g stroke="rgba(215,236,250,0.4)" stroke-width="1.2">
+                <line x1="115" y1="122" x2="205" y2="122" />
+                <line x1="130" y1="82" x2="190" y2="82" />
+                <line x1="115" y1="202" x2="205" y2="202" />
+                <line x1="130" y1="242" x2="190" y2="242" />
+              </g>
+            </g>
+          </g>
+
+          <!-- Inner border -->
+          <circle cx="160" cy="162" r="122" fill="none" stroke="rgba(215,236,250,0.5)" stroke-width="2" />
+          <!-- Horizontal reference dashed -->
+          <line x1="48" y1="162" x2="272" y2="162" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 6" stroke-width="1.2" />
+
+          <!-- Real board tilt bar (max +-4 deg) -->
+          <g id="realBar" transform="rotate(0 160 162)">
+            <line x1="66" y1="162" x2="254" y2="162" stroke="#8fd3ff" stroke-width="4" stroke-linecap="round" />
+            <circle cx="254" cy="162" r="4.5" fill="#8fd3ff" />
+          </g>
+
+          <!-- Exaggerated VR pitch bar (up to +-80 deg) -->
+          <g id="vrBar" transform="rotate(0 160 162)">
+            <line x1="56" y1="162" x2="264" y2="162" stroke="#e88b28" stroke-width="5" stroke-linecap="round" />
+            <polygon points="274,162 258,154 258,170" fill="#e88b28" />
+          </g>
+
+          <!-- Center pivot -->
+          <circle cx="160" cy="162" r="8" fill="#0b2d4d" stroke="#ffffff" stroke-width="2.5" />
+        </svg>
+
+        <div class="gauge-legend">
+          <span class="legend-item"><span class="legend-swatch legend-swatch--real"></span>現実のボード（最大4°）</span>
+          <span class="legend-item"><span class="legend-swatch legend-swatch--vr"></span>VRの機体（最大80°）</span>
+        </div>
       </div>
-      <div class="cmp-layer cmp-before">
-        <img src="img/fig1c_g1.jpg" alt="天板4°・ゲイン1倍（4°誇張なし）のVR実機画面">
+
+      <div>
+        <div class="gauge-readouts">
+          <div class="readout-box">
+            <span class="readout-label">ボードの傾き</span>
+            <span class="readout-num" id="outThetaP">+2.5°</span>
+          </div>
+          <div class="readout-box">
+            <span class="readout-label">倍率</span>
+            <span class="readout-num" id="outGain">×10</span>
+          </div>
+          <div class="readout-box readout-box--accent">
+            <span class="readout-label">VRの機体の傾き</span>
+            <span class="readout-num" id="outThetaV">+25.0°</span>
+          </div>
+        </div>
+
+        <div class="gain-buttons" id="gainBtns" role="group" aria-label="倍率の選択">
+          <button class="gain-btn" type="button" data-gain="1" aria-pressed="false">×1</button>
+          <button class="gain-btn" type="button" data-gain="5" aria-pressed="false">×5</button>
+          <button class="gain-btn" type="button" data-gain="10" aria-pressed="true">×10</button>
+          <button class="gain-btn" type="button" data-gain="15" aria-pressed="false">×15</button>
+          <button class="gain-btn" type="button" data-gain="20" aria-pressed="false">×20</button>
+        </div>
+
+        <div class="slider-card">
+          <div class="slider-head">
+            <label for="tiltRange">つまみでボードの傾きを変える</label>
+            <div class="slider-actions">
+              <button class="mini-btn" type="button" id="autoSwingBtn" aria-pressed="false">自動で動かす</button>
+              <button class="mini-btn" type="button" id="tiltSensorBtn" hidden aria-pressed="false">スマホを傾ける</button>
+            </div>
+          </div>
+          <input class="tilt-range" id="tiltRange" type="range" min="-4" max="4" step="0.1" value="2.5" aria-valuetext="前に体重をかける +2.5度（機首下げ）">
+          <div class="slider-scale">
+            <span>後ろに体重をかける -4°（機首上げ）</span>
+            <span>水平 0°</span>
+            <span>前に体重をかける +4°（機首下げ）</span>
+          </div>
+        </div>
+
+        <p class="stage-desc" id="stageDesc"><strong>区間3（10倍）：</strong>ボードを4度傾けると、VR内の機体は40度傾きます。同じ操作でも画面の傾きがはっきり大きくなります。</p>
+        <p class="gauge-status" id="gaugeStatus" role="status"></p>
       </div>
-      <div class="cmp-divider"></div>
-      <div class="cmp-handle" aria-hidden="true">⇄</div>
-      <span class="cmp-tag left">G = 1（4°・そのまま）</span>
-      <span class="cmp-tag right">G = 10（40°・10倍）</span>
     </div>
 
-    <div class="cmp-controls">
-      <div class="btn-row" id="presetBtns">
-        <button class="qbtn" type="button" data-p="100">G = 1 全体</button>
-        <button class="qbtn active" type="button" data-p="36">見比べる</button>
-        <button class="qbtn" type="button" data-p="0">G = 10 全体</button>
-      </div>
-      <span style="font-size:12.5px;color:var(--sub);">※VRST 2026論文の実機画面（CC BY 4.0）</span>
+    <div class="formula-strip">
+      <div class="formula-math">θ<sub>v</sub> = G · θ<sub>p</sub></div>
+      <p class="formula-explain">コースに等間隔で置いた4つのチェックポイントで全体を5区間に分けています。チェックポイントを通るたびに倍率Gが1倍、5倍、10倍、15倍、20倍と上がります。</p>
     </div>
 
-    <div class="gain-strip">
-      <div class="gcard hi"><div class="gm">区間1 (1×)</div><div class="gv">4°</div></div>
-      <div class="gcard"><div class="gm">区間2 (5×)</div><div class="gv">20°</div></div>
-      <div class="gcard hi"><div class="gm">区間3 (10×)</div><div class="gv">40°</div></div>
-      <div class="gcard"><div class="gm">区間4 (15×)</div><div class="gv">60°</div></div>
-      <div class="gcard"><div class="gm">区間5 (20×)</div><div class="gv">80°</div></div>
-    </div>
-
-    <div class="formula">θ<sub>v</sub> = G · θ<sub>p</sub></div>
-    <p style="margin:0;color:var(--sub);font-size:15px;">
-      機体のピッチ角 θ<sub>v</sub> は、天板の傾き θ<sub>p</sub> に倍率（ゲイン G）を掛けて決めます。コース上に等間隔で置いた4つのチェックポイントを通るたびに、ゲインが <b>1 → 5 → 10 → 15 → 20倍</b> と段階的に上がり、「体の傾き＝機体の傾き」から「体よりはるかに大きく傾いて見える」状態（最大80°）へ移っていきます。
-    </p>
+    <p class="disclosure-note">この角度計のコードも仕組みを伝えるために生成AIで作成し、人が仕様と動作を確認しました。デモ段階のため、実際にどれほど傾きが大きく感じられるかはまだ実験で測っていません。</p>
   </div>
-</div></section>
+</section>
 
-<!-- 3. 開発の工夫とこれまでの歩み -->
-<section id="story"><div class="wrap">
+<!-- 3. テレビ紹介 -->
+<section class="section" id="tv">
+  <div class="container">
+    <p class="eyebrow eyebrow--warm">テレビ紹介</p>
+    <h2 class="section-title">NHK Eテレ「どえらい大学。」で紹介されます</h2>
+    <p class="section-lead">2026年11月の体験展示でNHKの取材を受けました。VRで空を飛ぶ様子が番組で紹介される予定です。</p>
+
+    <div class="tv-grid">
+      <img class="tv-photo" src="img/nhk_doerai_pr.png" alt="NHK Eテレ「どえらい大学。」の広報用画像。バランスボードにうつ伏せで乗りVRゴーグルで体験する様子、右上のモニターに映るVR内の街コース、「学生の挑戦だらけのH棟に潜入！」の文字が写っています。">
+      <div class="tv-info">
+        <p>会場となったRITSUMEIKAN GLOBAL WEEK 2026で、バランスボードに乗ってVRで空を飛ぶ様子を撮影していただきました。</p>
+        <p>広報用の画像には、ボードの上でハンドルを握る体験者と、右上のモニターに映る高層ビル街のコースが写っています。</p>
+        <div class="tv-schedule">
+          <strong>放送予定：</strong>2026年12月12日（土）20:30〜21:00（NHK Eテレ）
+        </div>
+        <p class="tv-credit">番組制作側から広報・ホームページ利用可として提供されたNHKロゴ入りの画像を、加工せずそのまま掲載しています。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 開発の工夫とこれまでの歩み -->
+<section class="section section--white" id="story">
   <span id="history"></span>
-  <h2><span class="num">3</span>開発の工夫とこれまでの歩み</h2>
-  <p class="kicker">B3研修のチーム制作から始まり、学生や先生、展示の来場者に体験してもらいながら改善を重ねました。</p>
+  <div class="container">
+    <p class="eyebrow">開発と展示</p>
+    <h2 class="section-title">開発の工夫とこれまでの歩み</h2>
+    <p class="section-lead">大学3年次の研究室の研修から始まり、学生や先生、展示の来場者に体験してもらいながら改善を重ねました。</p>
 
-  <div class="grid g4">
-    <div class="card">
-      <span class="tag">経緯</span>
-      <h4>最初はパルクールを作る予定だった</h4>
-      <p>研究室のB3研修のチーム制作として始まった当初は、パルクールを題材にする予定でした。途中でVRグライダーへ方針を変更し、現在の形につながっています。</p>
+    <div class="craft-grid">
+      <article class="craft-card">
+        <span class="craft-label">経緯</span>
+        <h3>最初はパルクールを作る予定でした</h3>
+        <p>チーム制作の途中でVRグライダーへ方針を変え、バランスボードで飛ぶ現在の形になりました。</p>
+      </article>
+      <article class="craft-card">
+        <span class="craft-label">装置づくり</span>
+        <h3>電動の台を使わず、ボードを手作りしました</h3>
+        <p>大きく動く電動の台は高価で、安全面の負担も増えます。円形の合板とバランストレーナー、発泡ポリスチレンのブロックを組み合わせ、前後約4度だけ傾くボードを自作しました。</p>
+      </article>
+      <article class="craft-card craft-card--warm">
+        <span class="craft-label">軽量化</span>
+        <h3>街の映像が滑らかに動くよう、建物の影を減らしました</h3>
+        <p>高層ビル街のデータは当初非常に重く、映像がカクついて酔いやすい状態でした。不要な建物を削り、街の建物の影をオフにして動きを軽くしました。見えない建物を省く軽量化（Occlusion Culling）も試しましたが、表示が崩れたため採用を見送りました。</p>
+      </article>
+      <article class="craft-card">
+        <span class="craft-label">酔い対策</span>
+        <h3>酔いやすいという感想があり、ガイド矢印を外しました</h3>
+        <p>進む方向が分かるように次のリングを示す矢印を作り、表示の切り替えまで試しました。体験した人から酔いやすいという感想があったため外し、逆走警告の表示と音だけを残しました。</p>
+      </article>
+      <article class="craft-card">
+        <span class="craft-label">体験の工夫</span>
+        <h3>風と音、ゴール演出、姿勢表示を調整しました</h3>
+        <p>速度に合わせてサーキュレーターの風量と風切り音を変え、速さを体でも感じられるようにしました。ゴール後はその場で急停止させず、通り抜けてから画面を暗転させる演出にしています。画面右上の姿勢表示も見やすく整えました。</p>
+      </article>
+      <article class="craft-card">
+        <span class="craft-label">展示対応</span>
+        <h3>子ども向けモードと、すぐ開始画面に戻せる仕組みを入れました</h3>
+        <p>展示では、子ども向けに左右の動きを抑えたコースと事前練習を用意しました。来場者が並んでも滞りなく案内できるよう、スタッフがキーボード操作ですぐ開始画面へ戻せる仕組みも入れています。</p>
+      </article>
     </div>
-    <div class="card">
-      <span class="tag">装置づくり</span>
-      <h4>電動の台を使わず、ボードを手作り</h4>
-      <p>大きく動く電動の台は高価で、安全面の負担も増えます。円形のバーチ合板、バランストレーナー、発泡ポリスチレンのブロックを組み合わせ、前後4°だけ傾くボードを自作しました。</p>
-    </div>
-    <div class="card">
-      <span class="tag hot">軽量化</span>
-      <h4>重い街シーンの影を切って動作を改善</h4>
-      <p>高層ビル街のシーンは当初約3.8GBあり、描画が重く酔いやすい状態でした。不要なオブジェクトを約400MB削り、街のオブジェクト約1.5万個の影をオフにして動作を軽くしました（Occlusion Cullingも試しましたが、表示の不具合が出たため使いませんでした）。</p>
-    </div>
-    <div class="card">
-      <span class="tag">酔い対策</span>
-      <h4>ガイド矢印は酔いの原因になるため外した</h4>
-      <p>進む方向が分かるように次のリングを示す矢印を作り、表示の切り替えまで試しました。ただ、体験した人から酔いやすいという意見があったため外し、逆走警告の表示と音だけを残しました。</p>
-    </div>
-    <div class="card">
-      <span class="tag">体験の工夫</span>
-      <h4>風と音、ゴール演出、姿勢表示を調整</h4>
-      <p>速度に合わせてサーキュレーターの風と風の音を変え、速さを体でも感じられるようにしました。ゴール後はその場で止めずにそのまま通り抜けてフェードアウトさせ、画面右上の姿勢表示も見やすく調整しました。</p>
-    </div>
-    <div class="card">
-      <span class="tag">展示対応</span>
-      <h4>子ども向けモードと、展示で回しやすい仕組み</h4>
-      <p>展示では、子ども向けに横の操作を抑えた簡単なコース・チュートリアル・専用ランキングを用意しました。来場者が続いてもスムーズに進められるよう、キーボード操作ですぐ開始画面へ戻したりやり直したりできる仕組みも入れています。</p>
+
+    <p class="disclosure-note">ここには学内展示用の工夫も含めています。学会発表用では研究テーマの傾斜錯覚に絞るため、操作を前後だけの構成にしました。次の「仕組みと装置」は学会発表用の内容です。</p>
+
+    <h3 class="sub-heading">受賞・発表とこれまでの歩み</h3>
+    <div class="recognition-grid">
+      <ul class="rec-list" aria-label="受賞・発表・展示の実績">
+        <li>
+          <span class="rec-tag rec-tag--award">受賞</span>
+          <div>
+            <strong>ヒューマンインタフェースシンポジウム2026 優秀プレゼンテーション賞</strong>
+            <p>チームの発表が審査員の選考で受賞しました。受賞者一覧には著者9名全員の名前が掲載されています。</p>
+          </div>
+        </li>
+        <li>
+          <span class="rec-tag">国際会議</span>
+          <div>
+            <strong>ACM VRST 2026でデモを発表しました</strong>
+            <p>2026年11月17日、東北大学で開かれたVRST 2026にデモ出展しました。論文はACM Digital Libraryに掲載されています。</p>
+          </div>
+        </li>
+        <li>
+          <span class="rec-tag">展示</span>
+          <div>
+            <strong>2つの展示で、合わせて100人以上が体験しました</strong>
+            <p>5月のいばらき×立命館DAY2026と、11月のRITSUMEIKAN GLOBAL WEEK 2026で一般向けに展示しました。</p>
+          </div>
+        </li>
+        <li>
+          <span class="rec-tag">テレビ</span>
+          <div>
+            <strong>NHK Eテレ「どえらい大学。」で紹介予定です</strong>
+            <p>2026年12月12日（土）20:30〜21:00に放送されます。</p>
+          </div>
+        </li>
+      </ul>
+
+      <ol class="timeline" aria-label="制作と発表の年表">
+        <li>
+          <time>2026年2月ごろ</time>
+          <p>大学3年次の研究室の研修としてチーム制作を始めました。</p>
+        </li>
+        <li>
+          <time>2026年5月17日</time>
+          <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>（立命館大学 大阪いばらきキャンパス）に出展しました。</p>
+        </li>
+        <li>
+          <time>2026年9月</time>
+          <p>ヒューマンインタフェースシンポジウム2026（岡山大学）で発表し、チームの発表が優秀プレゼンテーション賞に選ばれました。</p>
+        </li>
+        <li>
+          <time>2026年11月</time>
+          <p><a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">RITSUMEIKAN GLOBAL WEEK 2026</a>（大阪いばらきキャンパス）で体験展示を開き、NHKの取材を受けました。</p>
+        </li>
+        <li>
+          <time>2026年11月17日</time>
+          <p>ACM VRST 2026（東北大学、仙台）でデモを発表しました。</p>
+        </li>
+        <li>
+          <time>2026年12月12日</time>
+          <p>NHK Eテレ「どえらい大学。」で放送される予定です。</p>
+        </li>
+      </ol>
     </div>
   </div>
-  <p class="note">※ここには学内展示の版での工夫も含みます。学会発表の版は、研究のテーマである傾斜錯覚に絞るため、操作を前後だけにしたシンプルな構成です（次の4〜5章は学会発表の版の説明です）。</p>
+</section>
 
-  <h3>これまでの歩み</h3>
-  <div class="grid g2">
-    <div class="card"><div class="stat">100人以上</div><p>いばらき×立命館DAYとRITSUMEIKAN GLOBAL WEEKの体験展示で、合わせて100人以上に体験してもらいました。</p></div>
-    <div class="card"><div class="stat">受賞・学会・TV</div><p>国内シンポジウムでの優秀プレゼンテーション賞や国際会議 ACM VRST 2026 Demo での発表を経て、テレビ番組でも紹介されることになりました。</p></div>
-  </div>
-  <ul class="tl">
-    <li><span class="d">2026年2月ごろ</span>研究室のB3研修のチーム制作として開始。当初はパルクールを題材にする予定だったが、途中でVRグライダーに変更。</li>
-    <li><span class="d">2026年5月17日</span><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>（立命館大学 大阪いばらきキャンパス）で体験展示。</li>
-    <li><span class="d">2026年9月</span>ヒューマンインタフェースシンポジウム2026（岡山大学）で発表、優秀プレゼンテーション賞を受賞。</li>
-    <li><span class="d">2026年11月</span><a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">RITSUMEIKAN GLOBAL WEEK 2026</a>（大阪いばらきキャンパス）で体験展示、NHKの取材を受ける。</li>
-    <li><span class="d">2026年11月16〜18日</span>ACM VRST 2026（東北大学、仙台）でデモ発表。</li>
-    <li><span class="d">2026年12月</span>NHK「どえらい大学。」で放送予定。</li>
-  </ul>
-</div></section>
-
-<!-- 4. 研究の仕組み・全体構成・入力装置 -->
-<section id="system"><div class="wrap">
+<!-- 5. 仕組み・入力装置・VRアプリ -->
+<section class="section" id="system">
   <span id="idea"></span>
-  <h2><span class="num">4</span>仕組みと入力装置</h2>
-  <p class="kicker">大掛かりな動く台を使わずに、急な角度で飛ぶ感覚を出したい。</p>
+  <div class="container">
+    <p class="eyebrow">技術と仕組み</p>
+    <h2 class="section-title">仕組みと入力装置</h2>
+    <p class="section-lead">ボードの小さな傾きで、VRの機体を大きく傾ける仕組みです。</p>
 
-  <figure class="fig">
-    <img src="img/fig1a.jpg" alt="現実では体が少しだけ傾き、VR内では機体が大きく傾く概念図">
-    <figcaption>体の小さな傾き θp（最大4°）を、VR内では機体の大きな傾き θv = G・θp（最大80°）として見せる。</figcaption>
-  </figure>
+    <figure class="fig-box">
+      <img src="img/fig1a.jpg" alt="現実では体が小さく傾き、VR内では機体が大きく傾く概念図">
+      <figcaption>体の小さな傾き θp（前後約4度）を、VRの中では機体の大きな傾き θv = G・θp（最大80度）として見せます。</figcaption>
+    </figure>
 
-  <div class="grid g2">
-    <div class="card"><h4>これまでの方法</h4><p>代表例のBirdlyのように、うつ伏せで乗るVR飛行体験には、機体の姿勢を台の傾きとして体に伝えるものがあります。この方法で急な角度を伝えるには体も同じだけ大きく傾ける必要があり、通常はモーターなどで動かす台が要ります。安全面の不安が増え、装置も複雑で高価になります。</p></div>
-    <div class="card"><h4>この作品の方法</h4><p>体の傾きは最大約4°と小さいまま、VR内の機体の傾きだけを大きく見せます。視覚と同期した体の傾きが、実際より大きく感じられる現象（傾斜錯覚、illusory self-tilt）を利用する狙いです。</p></div>
+    <div class="two-col">
+      <div class="info-box">
+        <h4>これまでの方法</h4>
+        <p>代表的な装置のBirdlyでは、体験者が手の動きで操縦し、機体の姿勢が台の前後・左右の傾きとして体へ伝わります。急な角度をそのまま再現するには、通常はモーターで動く台が必要になります。そのぶん安全面の管理が難しくなり、装置も複雑で高価になりがちです。</p>
+      </div>
+      <div class="info-box">
+        <h4>この作品の方法</h4>
+        <p>体の傾きは前後約4度と小さいまま、VRの中の機体の傾きだけを大きく見せます。視覚と同期した体の傾きが実際より大きく感じられる現象、傾斜錯覚（illusory self-tilt）を利用する狙いです。</p>
+      </div>
+    </div>
+    <p class="disclosure-note">この現象をうつ伏せ姿勢で、しかも自分で傾きを作る飛行体験に使う研究は、まだ十分には進んでいません。うつ伏せを選んだ理由は、重心の前後移動が機首の上げ下げにそのまま対応するためです。</p>
+
+    <h3 class="sub-heading">システム全体の流れ</h3>
+    <figure class="fig-box">
+      <img src="img/fig2.jpg" alt="ボードの傾きをセンサーで測り、PCに送ってVRの機体の傾きに反映する構成図">
+      <figcaption>左がバランスボード装置、右がVRアプリです。両者はWebSocketでつながっています。</figcaption>
+    </figure>
+    <ol class="step-list">
+      <li>体験者が重心を前後に動かすと、ボードの天板が傾きます。</li>
+      <li>天板の姿勢センサーが傾きを測り、その値をマイコンが毎秒約100回PCへ送ります。</li>
+      <li>PCのUnityアプリは、受け取った傾きに倍率を掛けて機体の上下の傾きを計算する仕組みです。</li>
+      <li>その角度を機体に反映し、ケーブルでつないだMeta Quest 3に映します。</li>
+    </ol>
+
+    <h3 class="sub-heading" id="board">前後にだけ傾くバランスボード</h3>
+    <table class="spec-table">
+      <thead>
+        <tr><th>部品</th><th>内容</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>天板</td><td>直径1800 mm・厚さ30 mmの円形バーチ合板です。うつ伏せで乗り、2本のハンドルを握ります。</td></tr>
+        <tr><td>補強板</td><td>八角形の板（幅1300 mm、厚さ24 mm）を天板の下に固定しています。</td></tr>
+        <tr><td>支点</td><td>半球状のバランストレーナー（BOSU Pro NexGen、直径650 mm）を使っています。</td></tr>
+        <tr><td>センサー</td><td>姿勢センサー（SparkFun VR IMU Breakout・BNO086）とArduino Nano ESP32を組み合わせています。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="three-col">
+      <div class="info-box">
+        <h4>左右の動きは止めます</h4>
+        <p>天板に固定した発泡ポリスチレンのブロックで、左右への傾きを物理的に止めています。</p>
+      </div>
+      <div class="info-box">
+        <h4>前後は約4度までに抑えます</h4>
+        <p>同じブロックで前後の傾きも最大約4度に抑えています。当たる面にはウレタンのクッションを置き、衝撃を和らげました。</p>
+      </div>
+      <div class="info-box">
+        <h4>測るのは天板の傾きです</h4>
+        <p>体験者は天板に密着するため、天板の傾きを体の傾きの代わりとして使います。体重や重心位置そのものは測っていません。</p>
+      </div>
+    </div>
+
+    <h3 class="sub-heading" id="app">VRアプリと約3分の体験の流れ</h3>
+    <div class="two-col">
+      <div class="info-box">
+        <h4>コースと滑空モデル</h4>
+        <p>Unity 2022.3.52f1で作り、Meta Quest 3をPCへ有線接続して表示します。ボードは前後にしか傾かないため、コースは直線です。山の上からS字に曲がる川のある峡谷、高層ビルの街へと続く3場面を約3分で飛びます。機首を下げると速くなる簡単な滑空モデルで動き、倍率が大きいほど同じ体の傾きでも速度変化が大きくなります。</p>
+      </div>
+      <div class="info-box">
+        <h4>体験の流れとゲーム機能</h4>
+        <p>スタッフの補助でボードに乗り、VRゴーグルを着けて飛行を始めます。重心を前後に動かして高度を変え、等間隔のチェックポイントを通ってゴールを目指します。カウントダウンから結果画面までの進行管理、通過判定、タイムとランキングの表示も備えています。</p>
+      </div>
+    </div>
+
+    <ul class="tech-tags" aria-label="主な使用技術">
+      <li>Unity 2022.3</li>
+      <li>C#</li>
+      <li>Meta Quest 3</li>
+      <li>IMU（BNO086）</li>
+      <li>Arduino Nano ESP32</li>
+      <li>WebSocket</li>
+    </ul>
   </div>
-  <p class="note">この現象を「うつ伏せ」で、しかも「自分で傾きを作る」飛行体験に使う研究は、まだ十分に行われていません。うつ伏せを選んだのは、重心の前後移動がそのまま機体の機首の上げ下げ（ピッチ）に対応するためです。</p>
+</section>
 
-  <h3>システム全体構成</h3>
-  <figure class="fig">
-    <img src="img/fig2.jpg" alt="構成図：天板の傾きをIMUとArduino Nano ESP32で測ってWebSocketでVRアプリへ送り、倍率を掛けて機体の傾きに反映する">
-    <figcaption>バランスボード装置（左）とVRアプリ（右）。両者はWebSocketでつながっている。</figcaption>
-  </figure>
-  <ol class="tight">
-    <li>体験者が重心を前後に移すと、天板が傾きます。</li>
-    <li>天板に付けたIMU（BNO086）が傾きをクォータニオンとして取得し、Arduino Nano ESP32 がWebSocketで約100 HzでPCへ送ります。</li>
-    <li>PCのUnityアプリが傾きにゲイン G を掛けて、機体のピッチ角にします。</li>
-    <li>Meta Quest 3（PCと有線Link）に、大きく傾いた映像が映ります。</li>
-  </ol>
+<!-- 6. 論文・発表・今後の課題 -->
+<section class="section section--white" id="pub">
+  <span id="future"></span>
+  <div class="container">
+    <p class="eyebrow">論文と課題</p>
+    <h2 class="section-title">論文・発表と今後の課題</h2>
 
-  <h3 id="board">入力装置：前後にだけ傾くバランスボード</h3>
-  <table class="spec">
-    <tr><th>部品</th><th>内容</th></tr>
-    <tr><td>天板</td><td>バーチ合板の円形、直径1800 mm・厚さ30 mm。うつ伏せで乗り、2本のハンドルを握る</td></tr>
-    <tr><td>補強板</td><td>八角形、幅1300 mm・厚さ24 mm。天板の下に固定</td></tr>
-    <tr><td>支点</td><td>半球状のバランストレーナー（BOSU Pro NexGen、直径650 mm）</td></tr>
-    <tr><td>センサー</td><td>IMU（SparkFun VR IMU Breakout、BNO086）＋ Arduino Nano ESP32</td></tr>
-  </table>
-  <div class="grid g3" style="margin-top:16px">
-    <div class="card"><h4>左右は止める</h4><p>天板に固定した発泡ポリスチレンのブロックで左右の動きを止めています。</p></div>
-    <div class="card"><h4>前後は約4°まで</h4><p>同じブロックで前後の傾きも最大約4°に抑えています。当たる面にはウレタンのクッションを置いて衝撃を和らげています。</p></div>
-    <div class="card"><h4>測るのは天板の傾き</h4><p>体験者は天板に密着しているので、天板の傾きを体の傾きの代わりとして使います。体重や重心位置そのものは測っていません。</p></div>
+    <div class="pub-card">
+      <p class="pub-item">
+        <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
+        Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura.
+        32nd ACM Symposium on Virtual Reality Software and Technology (VRST 2026), Demo, Sendai, Japan, November 2026.
+        <a href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">doi.org/10.1145/3822517.3849972</a>
+      </p>
+      <p class="pub-item">
+        <strong>SKY HIGH!!!：腹臥位における傾斜錯覚を利用したVR飛行体験</strong>
+        新美 秀人, 花光 天朗, 中野 剛, 吉田 悠誠, 渡部 綾一, 森田 磨里絵, 橋口 哲志, 柴田 史久, 木村 朝子.
+        ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）.
+        <span class="award-inline">優秀プレゼンテーション賞（審査員による選考）</span>（<a href="https://jp.his.gr.jp/symposium/award2026/" target="_blank" rel="noopener noreferrer">受賞者一覧</a>）
+      </p>
+    </div>
+
+    <h3 class="sub-heading">今後の課題</h3>
+    <ul class="step-list">
+      <li>現在の倍率は機体の傾きだけでなく速度の変化にも影響するため、2つの影響をまだ切り分けられていません。</li>
+      <li>VRST 2026論文では、速度の影響を切り分けたうえで、倍率が傾きの感じ方・飛行感・VR酔いにどう影響するかを調べることを今後の課題に挙げています。</li>
+      <li>デモ段階のため、傾斜錯覚がどの程度起きるかはまだ実験で測っていません。</li>
+    </ul>
   </div>
-</div></section>
-
-<!-- 5. VRアプリと体験の流れ -->
-<section id="app"><div class="wrap">
-  <h2><span class="num">5</span>VRアプリと体験の流れ</h2>
-  <p class="kicker">一人称で飛ぶ、約3分の直線コース。</p>
-  <ul class="tight">
-    <li>Unity 2022.3.52f1 で作成し、Meta Quest 3 をPCに有線（Link）でつないで表示します。頭の動きはそのまま反映されます。</li>
-    <li>ボードは前後にしか傾かないためコースは直線で、体験者は高度を操作してチェックポイントを通ります。</li>
-    <li>コースは、<b>山の上 → S字に川が流れる峡谷 → 高層ビルの街</b> の3つの場面です。</li>
-    <li>機体は傾き θ<sub>v</sub> で動く簡単な滑空モデルで飛びます。機首を下げると速くなるため、ゲインが大きいほど、同じ体の傾きでも速度の変化が大きくなります。</li>
-    <li>カウントダウンからゴール・リザルト表示までのゲーム進行、リングやチェックポイントの通過判定、タイム・ランキング表示を備えています。</li>
-  </ul>
-  <h3>体験の流れ</h3>
-  <p>スタッフの補助でボードに乗り、VRゴーグルを着けて約3分飛びます。重心を前後に動かして天板を傾け、機体のピッチを操作しながら、等間隔に置かれたチェックポイントを通ってゴールを目指します。</p>
-  <p style="margin-top:14px">
-    <span class="pill">Unity</span><span class="pill">C#</span><span class="pill">Meta Quest 3</span>
-    <span class="pill">IMU（BNO086）</span><span class="pill">Arduino Nano ESP32</span><span class="pill">WebSocket</span>
-  </p>
-</div></section>
-
-<!-- 6. 論文・発表 -->
-<section id="pub"><div class="wrap">
-  <h2><span class="num">6</span>論文・発表</h2>
-  <div class="card">
-    <p class="pub"><b>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</b>
-    Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura.
-    32nd ACM Symposium on Virtual Reality Software and Technology (VRST 2026), Demo, Sendai, Japan, November 2026.
-    <a href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">doi.org/10.1145/3822517.3849972</a></p>
-    <p class="pub"><b>SKY HIGH!!!：腹臥位における傾斜錯覚を利用したVR飛行体験</b>
-    新美 秀人, 花光 天朗, 中野 剛, 吉田 悠誠, 渡部 綾一, 森田 磨里絵, 橋口 哲志, 柴田 史久, 木村 朝子.
-    ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）.
-    <b style="display:inline;color:var(--accent2)">優秀プレゼンテーション賞（審査員による選考）</b>（<a href="https://jp.his.gr.jp/symposium/award2026/" target="_blank" rel="noopener noreferrer">受賞者一覧</a>）</p>
-  </div>
-</div></section>
-
-<!-- 7. 今後の課題 -->
-<section id="future"><div class="wrap">
-  <h2><span class="num">7</span>今後の課題</h2>
-  <ul class="tight">
-    <li>今のゲインは、機体の傾きだけでなく速度の変化にも効いているため、2つの影響をまだ切り分けられていません。</li>
-    <li>VRST 2026論文では、速度を揃えたうえでゲインが傾きの感じ方・飛行感・VR酔いにどう影響するかを評価することを今後の課題として挙げています。</li>
-    <li>デモ段階のため、錯覚の効果はまだ定量的に評価していません。</li>
-  </ul>
-</div></section>
+</section>
 
 </main>
 
-<footer><div class="wrap">
-  <p>ソースコードは研究室管理のため公開していません。</p>
-  <p>図と写真は上記VRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）のFigure 1・2から引用しました（一部を切り出し、パネル記号を除いて掲載）。</p>
-  <p>VR空間（本ページのVR画面を含む）には Skybox Series Free（Avionx）と Fantastic City Generator（MasterPixel3D）を使用しています（Standard Unity Asset Store EULA）。</p>
-  <p>NHK「どえらい大学。」PR画像は、番組制作側から広報・HP利用可として提供されたNHKロゴ入り画像をそのまま掲載しています。</p>
-</div></footer>
+<footer class="site-footer">
+  <div class="container">
+    <p>このページはチームで共有している作品説明ページです。VR作品のソースコードは研究室管理のため公開していません。</p>
+    <p>ページ内の比較スライダーと角度計のコードは生成AIで作成し、人が仕様と動作を確認しました。VR作品はチームがUnityで開発し、Meta Quest 3で動かしています。</p>
+    <p>バランスボードの写真、VR画面、装置の図は、上記のVRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）のFigure 1・2から引用しました。一部を切り出し、パネル記号を除いて掲載しています。</p>
+    <p>VR空間（本ページのVR画面を含む）には Skybox Series Free（Avionx）と Fantastic City Generator（MasterPixel3D）を使用しています（Standard Unity Asset Store EULA）。</p>
+  </div>
+</footer>
 
 <script>
 (() => {
-  const box = document.getElementById('cmpBox');
-  if (!box) return;
-  const btns = document.querySelectorAll('#presetBtns .qbtn');
-  let dragging = false;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  function setPos(pct) {
-    box.style.setProperty('--pos', Math.max(0, Math.min(100, pct)) + '%');
+  /* ===== 1. Active section highlight in sticky nav ===== */
+  const navLinks = [...document.querySelectorAll('.site-nav a')];
+  const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if ('IntersectionObserver' in window && sections.length) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const id = '#' + entry.target.id;
+        navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === id));
+      });
+    }, { rootMargin: '-28% 0px -60% 0px' });
+    sections.forEach(s => io.observe(s));
   }
-  function updateFromClientX(clientX) {
-    const rect = box.getBoundingClientRect();
-    setPos(((clientX - rect.left) / rect.width) * 100);
-    btns.forEach(b => b.classList.remove('active'));
-  }
 
-  box.addEventListener('pointerdown', e => {
-    dragging = true;
-    box.setPointerCapture(e.pointerId);
-    updateFromClientX(e.clientX);
-  });
-  box.addEventListener('pointermove', e => {
-    if (dragging) updateFromClientX(e.clientX);
-  });
-  box.addEventListener('pointerup', () => { dragging = false; });
-  box.addEventListener('pointercancel', () => { dragging = false; });
+  /* ===== 2. Smooth Before/After Compare Slider ===== */
+  const cmpStage = document.getElementById('cmpStage');
+  const cmpGuide = document.getElementById('cmpGuide');
+  const cmpTagLeft = document.getElementById('cmpTagLeft');
+  const cmpTagRight = document.getElementById('cmpTagRight');
+  const cmpBtns = [...document.querySelectorAll('#cmpPresets .chip-btn')];
+  if (cmpStage) {
+    let currentPos = 36;
+    let targetPos = 36;
+    let dragging = false;
+    let rafId = 0;
 
-  btns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      btns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      setPos(Number(btn.dataset.p));
+    function applyCmp(val) {
+      const p = Math.max(0, Math.min(100, val));
+      cmpStage.style.setProperty('--pos', p.toFixed(2) + '%');
+      const rounded = Math.round(p);
+      const ariaNum = p <= 0 ? 0 : (p >= 100 ? 100 : Math.max(1, Math.min(99, rounded)));
+      cmpStage.setAttribute('aria-valuenow', String(ariaNum));
+      if (ariaNum === 0) {
+        cmpStage.setAttribute('aria-valuetext', '右の10倍の画面だけを表示しています');
+      } else if (ariaNum === 100) {
+        cmpStage.setAttribute('aria-valuetext', '左の1倍の画面だけを表示しています');
+      } else {
+        cmpStage.setAttribute('aria-valuetext', '左の1倍の画面が幅の' + ariaNum + '％を占めています');
+      }
+      const stageW = cmpStage.clientWidth;
+      if (stageW > 0) {
+        const splitX = (p / 100) * stageW;
+        if (cmpTagLeft) {
+          const leftNeed = cmpTagLeft.offsetLeft + cmpTagLeft.offsetWidth + 14;
+          cmpTagLeft.classList.toggle('is-hidden', splitX < leftNeed);
+        }
+        if (cmpTagRight) {
+          const rightEdgeGap = Math.max(12, stageW - (cmpTagRight.offsetLeft + cmpTagRight.offsetWidth));
+          const rightNeed = rightEdgeGap + cmpTagRight.offsetWidth + 14;
+          cmpTagRight.classList.toggle('is-hidden', (stageW - splitX) < rightNeed);
+        }
+      }
+    }
+
+    function stepCmp() {
+      const diff = targetPos - currentPos;
+      if (reducedMotion.matches || Math.abs(diff) < 0.08) {
+        currentPos = targetPos;
+        applyCmp(currentPos);
+        rafId = 0;
+        return;
+      }
+      currentPos += diff * 0.22;
+      applyCmp(currentPos);
+      rafId = requestAnimationFrame(stepCmp);
+    }
+
+    function setCmpTarget(pct, fromPreset) {
+      targetPos = Math.max(0, Math.min(100, pct));
+      if (!fromPreset) {
+        cmpBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
+      }
+      if (cmpGuide) cmpGuide.classList.add('is-hidden');
+      if (reducedMotion.matches) {
+        currentPos = targetPos;
+        applyCmp(currentPos);
+      } else if (!rafId) {
+        rafId = requestAnimationFrame(stepCmp);
+      }
+    }
+
+    function updateFromX(clientX) {
+      const rect = cmpStage.getBoundingClientRect();
+      setCmpTarget(((clientX - rect.left) / rect.width) * 100, false);
+    }
+
+    cmpStage.addEventListener('pointerdown', e => {
+      dragging = true;
+      cmpStage.classList.add('is-dragging');
+      cmpStage.setPointerCapture(e.pointerId);
+      updateFromX(e.clientX);
     });
-  });
+    cmpStage.addEventListener('pointermove', e => {
+      if (dragging) updateFromX(e.clientX);
+    });
+    const endDrag = () => {
+      dragging = false;
+      cmpStage.classList.remove('is-dragging');
+    };
+    cmpStage.addEventListener('pointerup', endDrag);
+    cmpStage.addEventListener('pointercancel', endDrag);
+
+    cmpStage.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setCmpTarget(targetPos - 8, false); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); setCmpTarget(targetPos + 8, false); }
+      else if (e.key === 'Home') { e.preventDefault(); setCmpTarget(0, false); }
+      else if (e.key === 'End') { e.preventDefault(); setCmpTarget(100, false); }
+    });
+
+    cmpBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        cmpBtns.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        setCmpTarget(Number(btn.dataset.pos), true);
+      });
+    });
+
+    applyCmp(currentPos);
+    window.addEventListener('resize', () => applyCmp(currentPos));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => applyCmp(currentPos));
+    }
+  }
+
+  /* ===== 3. Smooth 5-Stage Flight Pitch Instrument ===== */
+  const gaugeSvg = document.getElementById('gaugeSvg');
+  const horizonGroup = document.getElementById('horizonGroup');
+  const realBar = document.getElementById('realBar');
+  const vrBar = document.getElementById('vrBar');
+  const outThetaP = document.getElementById('outThetaP');
+  const outGain = document.getElementById('outGain');
+  const outThetaV = document.getElementById('outThetaV');
+  const stageDesc = document.getElementById('stageDesc');
+  const gaugeStatus = document.getElementById('gaugeStatus');
+  const tiltRange = document.getElementById('tiltRange');
+  const gainBtns = [...document.querySelectorAll('#gainBtns .gain-btn')];
+  const autoSwingBtn = document.getElementById('autoSwingBtn');
+  const tiltSensorBtn = document.getElementById('tiltSensorBtn');
+
+  const stageCopy = {
+    1: '<strong>区間1（1倍）：</strong>誇張なしの区間です。ボードを4度傾けると、VR内の機体もそのまま4度傾きます。',
+    5: '<strong>区間2（5倍）：</strong>1つ目のチェックポイントを通ると5倍になります。ボードを4度傾けると、機体は20度傾きます。',
+    10: '<strong>区間3（10倍）：</strong>ボードを4度傾けると、VR内の機体は40度傾きます。同じ操作でも画面の傾きがはっきり大きくなります。',
+    15: '<strong>区間4（15倍）：</strong>ボードを4度傾けると、機体は60度傾きます。少し体重を移すだけで、機首が大きく上がったり下がったりします。',
+    20: '<strong>区間5（20倍）：</strong>最終区間です。ボードを4度傾けると、機体は最大80度まで傾きます。'
+  };
+
+  if (gaugeSvg && tiltRange) {
+    let targetGain = 10;
+    let displayGain = 10;
+    let targetTilt = 2.5;
+    let displayTilt = 2.5;
+    let autoSwing = false;
+    let swingPhase = 0;
+    let sensorOn = false;
+    let sensorZero = null;
+    let sensorRequestSeq = 0;
+    let draggingDial = false;
+    let gaugeRafId = 0;
+
+    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+    if (coarsePointer && 'DeviceOrientationEvent' in window && tiltSensorBtn) {
+      tiltSensorBtn.hidden = false;
+    }
+
+    function quantizeTilt(v) {
+      const clamped = Math.max(-4, Math.min(4, v));
+      const q = Math.round(clamped * 10) / 10;
+      return Math.abs(q) < 0.05 ? 0 : q;
+    }
+
+    function fmtDeg(v) {
+      const r = Math.round(v * 10) / 10;
+      const safe = Math.abs(r) < 0.05 ? 0 : r;
+      return (safe > 0 ? '+' : '') + safe.toFixed(1) + '°';
+    }
+
+    function updateSliderAria(t) {
+      const r = Math.round(t * 10) / 10;
+      if (r > 0.05) {
+        tiltRange.setAttribute('aria-valuetext', '前に体重をかける +' + r.toFixed(1) + '度（機首下げ）');
+      } else if (r < -0.05) {
+        tiltRange.setAttribute('aria-valuetext', '後ろに体重をかける ' + r.toFixed(1) + '度（機首上げ）');
+      } else {
+        tiltRange.setAttribute('aria-valuetext', '水平 0.0度');
+      }
+    }
+
+    function updateReadouts(t, g) {
+      const qt = quantizeTilt(t);
+      const vr = Math.max(-80, Math.min(80, Math.round(qt * g * 10) / 10));
+      outThetaP.textContent = fmtDeg(qt);
+      outGain.textContent = '×' + Math.round(g);
+      outThetaV.textContent = fmtDeg(vr);
+      updateSliderAria(qt);
+    }
+
+    function renderDial(t, g) {
+      const vr = Math.max(-80, Math.min(80, t * g));
+      // +tilt (front weight) -> nose down (clockwise rotation on right-facing pointer)
+      realBar.setAttribute('transform', 'rotate(' + t.toFixed(2) + ' 160 162)');
+      vrBar.setAttribute('transform', 'rotate(' + vr.toFixed(2) + ' 160 162)');
+      // Nose down (+vr) shifts horizon upward inside dial
+      const shiftY = -(vr / 80) * 92;
+      horizonGroup.setAttribute('transform', 'translate(0 ' + shiftY.toFixed(2) + ')');
+    }
+
+    function scheduleGauge() {
+      updateReadouts(targetTilt, targetGain);
+      if (reducedMotion.matches) {
+        displayTilt = targetTilt;
+        displayGain = targetGain;
+        renderDial(displayTilt, displayGain);
+        return;
+      }
+      if (!gaugeRafId) {
+        gaugeRafId = requestAnimationFrame(loop);
+      }
+    }
+
+    function stopAuto(statusText) {
+      const wasAuto = autoSwing;
+      autoSwing = false;
+      autoSwingBtn.setAttribute('aria-pressed', 'false');
+      autoSwingBtn.textContent = '自動で動かす';
+      if (wasAuto && typeof statusText === 'string') {
+        gaugeStatus.textContent = statusText;
+      }
+    }
+
+    function onOrientation(e) {
+      if (!sensorOn || typeof e.beta !== 'number') return;
+      if (sensorZero === null) sensorZero = e.beta;
+      const diff = e.beta - sensorZero;
+      targetTilt = quantizeTilt((diff / 20) * 4);
+      tiltRange.value = targetTilt.toFixed(1);
+      scheduleGauge();
+    }
+
+    function stopSensor(statusText) {
+      const wasSensor = sensorOn;
+      sensorRequestSeq += 1;
+      sensorOn = false;
+      sensorZero = null;
+      window.removeEventListener('deviceorientation', onOrientation);
+      if (tiltSensorBtn) {
+        tiltSensorBtn.setAttribute('aria-pressed', 'false');
+        tiltSensorBtn.textContent = 'スマホを傾ける';
+      }
+      if (wasSensor && typeof statusText === 'string') {
+        gaugeStatus.textContent = statusText;
+      }
+    }
+
+    function switchToManual() {
+      stopAuto('');
+      stopSensor('');
+      gaugeStatus.textContent = '';
+    }
+
+    gainBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = Number(btn.dataset.gain);
+        targetGain = g;
+        gainBtns.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        stageDesc.innerHTML = stageCopy[g];
+        scheduleGauge();
+      });
+    });
+
+    tiltRange.addEventListener('pointerdown', switchToManual);
+    tiltRange.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') switchToManual();
+    });
+    tiltRange.addEventListener('input', () => {
+      switchToManual();
+      targetTilt = quantizeTilt(Number(tiltRange.value));
+      tiltRange.value = targetTilt.toFixed(1);
+      scheduleGauge();
+    });
+
+    function updateFromDialY(clientY) {
+      const rect = gaugeSvg.getBoundingClientRect();
+      const ratio = ((clientY - rect.top) / rect.height) * 2 - 1;
+      targetTilt = quantizeTilt(ratio * 4);
+      tiltRange.value = targetTilt.toFixed(1);
+      scheduleGauge();
+    }
+
+    // Mouse-only dial drag so mobile vertical scrolling never conflicts with touch
+    gaugeSvg.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse') return;
+      switchToManual();
+      draggingDial = true;
+      gaugeSvg.setPointerCapture(e.pointerId);
+      updateFromDialY(e.clientY);
+    });
+    gaugeSvg.addEventListener('pointermove', e => {
+      if (draggingDial) updateFromDialY(e.clientY);
+    });
+    const endDial = () => { draggingDial = false; };
+    gaugeSvg.addEventListener('pointerup', endDial);
+    gaugeSvg.addEventListener('pointercancel', endDial);
+
+    autoSwingBtn.addEventListener('click', () => {
+      if (reducedMotion.matches) {
+        gaugeStatus.textContent = '動きを減らす設定のため、自動運転は停止しています。下のつまみで傾きを変えられます。';
+        return;
+      }
+      stopSensor('');
+      if (autoSwing) {
+        stopAuto('自動運転を止めました。');
+        return;
+      }
+      autoSwing = true;
+      autoSwingBtn.setAttribute('aria-pressed', 'true');
+      autoSwingBtn.textContent = '自動運転を止める';
+      gaugeStatus.textContent = '傾きを自動で動かしています。つまみに触れると手動に戻ります。';
+      scheduleGauge();
+    });
+
+    if (tiltSensorBtn) {
+      tiltSensorBtn.addEventListener('click', async () => {
+        if (sensorOn) {
+          stopSensor('スマホの傾き操作を止めました。');
+          return;
+        }
+        stopAuto('');
+        const reqId = ++sensorRequestSeq;
+        try {
+          if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (reqId !== sensorRequestSeq) return;
+            if (res !== 'granted') {
+              gaugeStatus.textContent = '傾きセンサーの許可が得られませんでした。下のつまみで傾きを変えられます。';
+              return;
+            }
+          }
+          if (reqId !== sensorRequestSeq) return;
+          sensorOn = true;
+          sensorZero = null;
+          window.addEventListener('deviceorientation', onOrientation);
+          tiltSensorBtn.setAttribute('aria-pressed', 'true');
+          tiltSensorBtn.textContent = '傾き操作を止める';
+          gaugeStatus.textContent = 'スマホを前後に傾けると角度計が動きます。';
+        } catch {
+          if (reqId !== sensorRequestSeq) return;
+          gaugeStatus.textContent = 'この端末では傾きセンサーを使えませんでした。下のつまみで傾きを変えられます。';
+        }
+      });
+    }
+
+    if (typeof reducedMotion.addEventListener === 'function') {
+      reducedMotion.addEventListener('change', () => {
+        if (reducedMotion.matches) {
+          stopAuto('動きを減らす設定に切り替わったため、自動運転を止めました。');
+          displayTilt = targetTilt;
+          displayGain = targetGain;
+          updateReadouts(displayTilt, displayGain);
+          renderDial(displayTilt, displayGain);
+        }
+      });
+    }
+
+    function loop() {
+      gaugeRafId = 0;
+      if (reducedMotion.matches) {
+        displayTilt = targetTilt;
+        displayGain = targetGain;
+        updateReadouts(displayTilt, displayGain);
+        renderDial(displayTilt, displayGain);
+        return;
+      }
+      if (autoSwing) {
+        swingPhase += 0.032;
+        targetTilt = quantizeTilt(Math.sin(swingPhase) * 3.8);
+        displayTilt = targetTilt;
+        tiltRange.value = targetTilt.toFixed(1);
+        updateReadouts(targetTilt, targetGain);
+      } else {
+        const dt = targetTilt - displayTilt;
+        displayTilt = Math.abs(dt) < 0.004 ? targetTilt : displayTilt + dt * 0.18;
+      }
+      const dg = targetGain - displayGain;
+      displayGain = Math.abs(dg) < 0.01 ? targetGain : displayGain + dg * 0.2;
+      renderDial(displayTilt, displayGain);
+      if (autoSwing || displayTilt !== targetTilt || displayGain !== targetGain) {
+        gaugeRafId = requestAnimationFrame(loop);
+      }
+    }
+
+    updateReadouts(targetTilt, targetGain);
+    renderDial(displayTilt, displayGain);
+  }
 })();
 </script>
 </body>
