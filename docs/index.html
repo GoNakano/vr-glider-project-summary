@@ -53,6 +53,7 @@ body {
 a { color: var(--sky-mid); text-underline-offset: 4px; }
 a:hover { color: var(--sky-deep); }
 img { display: block; max-width: 100%; }
+[hidden] { display: none !important; }
 button, a { -webkit-tap-highlight-color: transparent; }
 :where(section[id], h3[id]) { scroll-margin-top: 76px; }
 :focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; border-radius: 6px; }
@@ -318,7 +319,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .site-nav a.is-active::after { transform: scaleX(1); }
 
-/* ========== Interactive 1: Real VR Compare Slider ========== */
+/* ========== Interactive 1: Real VR Side-by-Side & Flip Compare ========== */
 .interactive-card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -331,38 +332,42 @@ button, a { -webkit-tap-highlight-color: transparent; }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  margin-bottom: 16px;
+  gap: 12px 16px;
+  margin-bottom: 18px;
 }
-.op-pill {
+.mode-tabs {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
   border-radius: 999px;
-  background: var(--surface-warm);
-  border: 1px solid rgba(232, 139, 40, 0.45);
-  color: var(--amber-strong);
-  font-size: 0.84rem;
-  font-weight: 800;
+  background: var(--bg);
+  border: 1px solid var(--line);
 }
-.op-dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 0 0 rgba(232, 139, 40, 0.55);
-  animation: pulse-dot 1.8s infinite;
+.mode-tab {
+  min-height: 36px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
 }
-@keyframes pulse-dot {
-  0% { box-shadow: 0 0 0 0 rgba(232, 139, 40, 0.55); }
-  70% { box-shadow: 0 0 0 9px rgba(232, 139, 40, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(232, 139, 40, 0); }
+.mode-tab:hover { color: var(--sky-deep); }
+.mode-tab[aria-pressed="true"] {
+  background: var(--sky-deep);
+  color: #ffffff;
 }
 .cmp-readout {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   font-family: var(--font-display);
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: var(--sky-deep);
   font-variant-numeric: tabular-nums;
@@ -378,87 +383,120 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .cmp-readout span.hi b { color: #f4a949; }
 
-.cmp-stage {
-  position: relative;
-  width: 100%;
-  max-width: 820px;
-  margin: 0 auto;
-  aspect-ratio: 1640 / 818;
-  user-select: none;
-  touch-action: pan-y;
-  cursor: ew-resize;
-  --pos: 36%;
+.cmp-side-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
 }
-.cmp-clip-box {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  overflow: hidden;
+.cmp-frame {
+  margin: 0;
+  background: var(--bg);
   border: 1px solid var(--line);
-  background: var(--sky-deep);
+  border-top: 3px solid var(--sky-mid);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
-.cmp-layer { position: absolute; inset: 0; }
-.cmp-layer img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.cmp-before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
-.cmp-divider {
-  position: absolute; top: 0; bottom: 0; left: var(--pos);
-  width: 3px; background: #ffffff;
-  box-shadow: 0 0 12px rgba(11, 45, 77, 0.65);
-  pointer-events: none;
-  transform: translateX(-1.5px);
-}
-.cmp-handle {
-  position: absolute; top: 50%; left: var(--pos);
-  z-index: 3;
-  transform: translate(-50%, -50%);
-  width: 48px; height: 48px; border-radius: 50%;
-  background: var(--amber);
-  color: var(--sky-deep);
-  border: 3px solid #ffffff;
-  box-shadow: 0 8px 22px rgba(11, 45, 77, 0.45);
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 800; font-size: 18px;
-  pointer-events: none;
-  transition: transform 140ms ease;
-}
-.cmp-stage.is-dragging .cmp-handle { transform: translate(-50%, -50%) scale(1.08); }
-.cmp-guide {
-  position: absolute;
-  top: calc(50% - 48px);
-  left: clamp(64px, var(--pos), calc(100% - 64px));
-  z-index: 3;
-  transform: translate(-50%, -50%);
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(11, 45, 77, 0.9);
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-}
-.cmp-guide.is-hidden { display: none; }
-.cmp-tag {
-  position: absolute; bottom: 12px;
-  padding: 5px 11px; border-radius: 999px;
-  font-size: 0.78rem; font-weight: 800;
-  color: #ffffff; pointer-events: none;
-  backdrop-filter: blur(6px);
-}
-.cmp-tag.is-hidden { opacity: 0; }
-.cmp-tag--left { left: 12px; background: rgba(11, 45, 77, 0.86); }
-.cmp-tag--right { right: 12px; background: rgba(158, 79, 4, 0.92); }
-
-.cmp-controls {
-  max-width: 820px;
-  margin: 14px auto 0;
+.cmp-frame--hi { border-top-color: var(--amber); }
+.cmp-frame-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.cmp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: var(--surface-soft);
+  color: var(--sky-deep);
+}
+.cmp-badge--hi {
+  background: var(--surface-warm);
+  color: var(--amber-strong);
+}
+.cmp-frame-metric {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cmp-frame--hi .cmp-frame-metric strong { color: var(--amber-strong); }
+.cmp-frame img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1640 / 818;
+  object-fit: cover;
+  background: var(--sky-deep);
+}
+.cmp-frame figcaption {
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.cmp-flip-wrap {
+  max-width: 820px;
+  margin: 0 auto;
+}
+.cmp-flip-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--sky-deep);
+  aspect-ratio: 1640 / 818;
+  cursor: pointer;
+}
+.cmp-flip-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 220ms ease;
+}
+.cmp-flip-stage[data-active="1"] .cmp-flip-g10 { opacity: 0; }
+.cmp-flip-stage[data-active="10"] .cmp-flip-g10 { opacity: 1; }
+.cmp-flip-bar {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.cmp-flip-caption {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+.cmp-flip-hint {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.cmp-meta-row {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--muted);
 }
 .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-btn {
@@ -479,6 +517,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
   background: var(--sky-deep);
   border-color: var(--sky-deep);
   color: #ffffff;
+}
+.chip-btn--amber[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--sky-deep);
 }
 .disclosure-note {
   margin: 14px 0 0;
@@ -883,12 +926,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .sky-hero { min-height: auto; }
   .ladder, .sky-glider, .contrail { display: none; }
 }
+@media (max-width: 760px) {
+  .cmp-side-grid { grid-template-columns: 1fr; }
+}
 @media (max-width: 720px) {
   .container { width: min(calc(100% - 28px), var(--content)); }
   .craft-grid, .two-col, .three-col { grid-template-columns: 1fr; }
   .rec-list li, .timeline li { grid-template-columns: 1fr; gap: 2px; }
-  .cmp-tag { font-size: 0.72rem; padding: 4px 8px; }
-  .cmp-handle { width: 42px; height: 42px; font-size: 16px; }
   .gain-buttons { gap: 6px; }
   .readout-box { padding: 10px 6px; }
 }
@@ -896,7 +940,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* ========== Reduced Motion ========== */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .sky-world, .sky-glider, .contrail, .rise, .op-dot {
+  .sky-world, .sky-glider, .contrail, .rise {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -990,59 +1034,65 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 <main id="main-content">
 
-<!-- 1. 本物の実機VR画面を触って比べる -->
+<!-- 1. 本物の実機VR画面を並べて・切り替えて比べる -->
 <section class="section" id="compare">
   <div class="container">
     <p class="eyebrow">VR画面の比較</p>
     <h2 class="section-title">同じ4度の傾きでも、VRの見え方はここまで変わります</h2>
-    <p class="section-lead">中央のつまみを左右に動かすと、誇張なしの1倍と10倍のVR画面を見比べられます。左右の矢印キーや下のボタンでも切り替えられます。</p>
+    <p class="section-lead">ボードの傾きは同じ4度でも、1倍と10倍で見え方が大きく変わります。2枚を並べて見比べたり、同じ位置で切り替えて視点の変化を確かめたりできます。</p>
 
     <div class="interactive-card">
       <div class="interactive-bar">
-        <span class="op-pill"><span class="op-dot" aria-hidden="true"></span>ドラッグ・矢印キーで操作</span>
-        <div class="cmp-readout" aria-live="polite">
+        <div class="mode-tabs" id="cmpModeTabs" role="group" aria-label="比較の表示方法">
+          <button class="mode-tab" type="button" data-mode="side" aria-pressed="true">2枚を並べて見る</button>
+          <button class="mode-tab" type="button" data-mode="flip" aria-pressed="false">同じ位置で切り替える</button>
+        </div>
+        <div class="cmp-readout">
           <span>天板の傾き 4.0°</span>
-          <span>左：1倍 4°</span>
-          <span class="hi">右：10倍 <b>40°</b></span>
+          <span>1倍 → 4°</span>
+          <span class="hi">10倍 → <b>40°</b></span>
         </div>
       </div>
 
-      <div
-        class="cmp-stage"
-        id="cmpStage"
-        tabindex="0"
-        role="slider"
-        aria-label="1倍と10倍のVR画面の比較位置"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="36"
-        aria-valuetext="左の1倍の画面が幅の36％を占めています"
-      >
-        <div class="cmp-clip-box">
-          <div class="cmp-layer">
-            <img src="img/fig1c_g10.jpg" alt="天板4度・倍率10倍で機体が40度傾いたVR実機画面">
+      <div class="cmp-side-grid" id="cmpPanelSide">
+        <figure class="cmp-frame">
+          <div class="cmp-frame-head">
+            <span class="cmp-badge">1倍（誇張なし）</span>
+            <span class="cmp-frame-metric">ボード 4° → VR 4°</span>
           </div>
-          <div class="cmp-layer cmp-before">
-            <img src="img/fig1c_g1.jpg" alt="天板4度・倍率1倍で誇張なしのVR実機画面">
+          <img src="img/fig1c_g1.jpg" alt="天板4度・倍率1倍で誇張なしのVR実機画面">
+          <figcaption>正面の空と高層ビルが広く見えます。</figcaption>
+        </figure>
+        <figure class="cmp-frame cmp-frame--hi">
+          <div class="cmp-frame-head">
+            <span class="cmp-badge cmp-badge--hi">10倍（誇張あり）</span>
+            <span class="cmp-frame-metric">ボード 4° → VR <strong>40°</strong></span>
           </div>
-          <div class="cmp-divider"></div>
-          <span class="cmp-tag cmp-tag--left" id="cmpTagLeft">1倍（4°）</span>
-          <span class="cmp-tag cmp-tag--right" id="cmpTagRight">10倍（40°）</span>
-        </div>
-        <div class="cmp-handle" aria-hidden="true">⇄</div>
-        <div class="cmp-guide" id="cmpGuide" aria-hidden="true">左右にドラッグ</div>
+          <img src="img/fig1c_g10.jpg" alt="天板4度・倍率10倍で機体が40度傾いたVR実機画面">
+          <figcaption>同じ4度の傾きでも、真下の道路を見下ろす視点に変わります。</figcaption>
+        </figure>
       </div>
 
-      <div class="cmp-controls">
-        <div class="btn-group" id="cmpPresets" role="group" aria-label="比較位置の切り替え">
-          <button class="chip-btn" type="button" data-pos="100" aria-pressed="false">1倍の画面だけを見る</button>
-          <button class="chip-btn" type="button" data-pos="36" aria-pressed="true">並べて見比べる</button>
-          <button class="chip-btn" type="button" data-pos="0" aria-pressed="false">10倍の画面だけを見る</button>
+      <div class="cmp-flip-wrap" id="cmpPanelFlip" hidden>
+        <button class="cmp-flip-stage" id="cmpFlipStage" type="button" data-active="10" aria-label="1倍と10倍のVR画面を切り替える">
+          <img class="cmp-flip-g1" src="img/fig1c_g1.jpg" alt="天板4度・倍率1倍で誇張なしのVR実機画面">
+          <img class="cmp-flip-g10" src="img/fig1c_g10.jpg" alt="天板4度・倍率10倍で機体が40度傾いたVR実機画面">
+        </button>
+        <div class="cmp-flip-bar">
+          <div class="btn-group" id="cmpFlipBtns" role="group" aria-label="表示する倍率の切り替え">
+            <button class="chip-btn" type="button" data-gain="1" aria-pressed="false">1倍（4°・誇張なし）</button>
+            <button class="chip-btn chip-btn--amber" type="button" data-gain="10" aria-pressed="true">10倍（40°・誇張あり）</button>
+          </div>
+          <span class="cmp-flip-hint">画面をクリックすると1倍と10倍が入れ替わります。</span>
         </div>
-        <span style="font-size:0.84rem;color:var(--muted);">画像はVRST 2026論文に掲載された実機画面です（CC BY 4.0）。</span>
+        <p class="cmp-flip-caption" id="cmpFlipCaption" aria-live="polite">表示中：10倍（VRの傾き40度） — 同じ4度の傾きでも、真下の道路を見下ろす視点に変わります。</p>
       </div>
 
-      <p class="disclosure-note">この比較スライダーのコードは仕組みを伝えるために生成AIで作成し、人が仕様と動作を確認しました。実際のVR作品は、チームがUnityで開発し、Meta Quest 3で動かしています。</p>
+      <div class="cmp-meta-row">
+        <span>画像はVRST 2026論文に掲載された実機画面です（CC BY 4.0）。</span>
+      </div>
+
+      <p class="disclosure-note">この画面の切替表示は、違いを伝えやすくするために生成AIでコードを作成し、人が仕様と動作を確認しました。実際のVR作品は、チームがUnityで開発し、Meta Quest 3で動かしています。</p>
     </div>
   </div>
 </section>
@@ -1430,7 +1480,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 <footer class="site-footer">
   <div class="container">
     <p>このページはチームで共有している作品説明ページです。VR作品のソースコードは研究室管理のため公開していません。</p>
-    <p>ページ内の比較スライダーと角度計のコードは生成AIで作成し、人が仕様と動作を確認しました。VR作品はチームがUnityで開発し、Meta Quest 3で動かしています。</p>
+    <p>ページ内の画面の切替表示と角度計のコードは生成AIで作成し、人が仕様と動作を確認しました。VR作品はチームがUnityで開発し、Meta Quest 3で動かしています。</p>
     <p>バランスボードの写真、VR画面、装置の図は、上記のVRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）のFigure 1・2から引用しました。一部を切り出し、パネル記号を除いて掲載しています。</p>
     <p>VR空間（本ページのVR画面を含む）には Skybox Series Free（Avionx）と Fantastic City Generator（MasterPixel3D）を使用しています（Standard Unity Asset Store EULA）。</p>
   </div>
@@ -1454,112 +1504,46 @@ button, a { -webkit-tap-highlight-color: transparent; }
     sections.forEach(s => io.observe(s));
   }
 
-  /* ===== 2. Smooth Before/After Compare Slider ===== */
-  const cmpStage = document.getElementById('cmpStage');
-  const cmpGuide = document.getElementById('cmpGuide');
-  const cmpTagLeft = document.getElementById('cmpTagLeft');
-  const cmpTagRight = document.getElementById('cmpTagRight');
-  const cmpBtns = [...document.querySelectorAll('#cmpPresets .chip-btn')];
-  if (cmpStage) {
-    let currentPos = 36;
-    let targetPos = 36;
-    let dragging = false;
-    let rafId = 0;
-
-    function applyCmp(val) {
-      const p = Math.max(0, Math.min(100, val));
-      cmpStage.style.setProperty('--pos', p.toFixed(2) + '%');
-      const rounded = Math.round(p);
-      const ariaNum = p <= 0 ? 0 : (p >= 100 ? 100 : Math.max(1, Math.min(99, rounded)));
-      cmpStage.setAttribute('aria-valuenow', String(ariaNum));
-      if (ariaNum === 0) {
-        cmpStage.setAttribute('aria-valuetext', '右の10倍の画面だけを表示しています');
-      } else if (ariaNum === 100) {
-        cmpStage.setAttribute('aria-valuetext', '左の1倍の画面だけを表示しています');
-      } else {
-        cmpStage.setAttribute('aria-valuetext', '左の1倍の画面が幅の' + ariaNum + '％を占めています');
-      }
-      const stageW = cmpStage.clientWidth;
-      if (stageW > 0) {
-        const splitX = (p / 100) * stageW;
-        if (cmpTagLeft) {
-          const leftNeed = cmpTagLeft.offsetLeft + cmpTagLeft.offsetWidth + 14;
-          cmpTagLeft.classList.toggle('is-hidden', splitX < leftNeed);
-        }
-        if (cmpTagRight) {
-          const rightEdgeGap = Math.max(12, stageW - (cmpTagRight.offsetLeft + cmpTagRight.offsetWidth));
-          const rightNeed = rightEdgeGap + cmpTagRight.offsetWidth + 14;
-          cmpTagRight.classList.toggle('is-hidden', (stageW - splitX) < rightNeed);
-        }
-      }
-    }
-
-    function stepCmp() {
-      const diff = targetPos - currentPos;
-      if (reducedMotion.matches || Math.abs(diff) < 0.08) {
-        currentPos = targetPos;
-        applyCmp(currentPos);
-        rafId = 0;
-        return;
-      }
-      currentPos += diff * 0.22;
-      applyCmp(currentPos);
-      rafId = requestAnimationFrame(stepCmp);
-    }
-
-    function setCmpTarget(pct, fromPreset) {
-      targetPos = Math.max(0, Math.min(100, pct));
-      if (!fromPreset) {
-        cmpBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
-      }
-      if (cmpGuide) cmpGuide.classList.add('is-hidden');
-      if (reducedMotion.matches) {
-        currentPos = targetPos;
-        applyCmp(currentPos);
-      } else if (!rafId) {
-        rafId = requestAnimationFrame(stepCmp);
-      }
-    }
-
-    function updateFromX(clientX) {
-      const rect = cmpStage.getBoundingClientRect();
-      setCmpTarget(((clientX - rect.left) / rect.width) * 100, false);
-    }
-
-    cmpStage.addEventListener('pointerdown', e => {
-      dragging = true;
-      cmpStage.classList.add('is-dragging');
-      cmpStage.setPointerCapture(e.pointerId);
-      updateFromX(e.clientX);
-    });
-    cmpStage.addEventListener('pointermove', e => {
-      if (dragging) updateFromX(e.clientX);
-    });
-    const endDrag = () => {
-      dragging = false;
-      cmpStage.classList.remove('is-dragging');
+  /* ===== 2. Side-by-Side & Flip VR Compare ===== */
+  const cmpModeTabs = [...document.querySelectorAll('#cmpModeTabs .mode-tab')];
+  const cmpPanelSide = document.getElementById('cmpPanelSide');
+  const cmpPanelFlip = document.getElementById('cmpPanelFlip');
+  const cmpFlipStage = document.getElementById('cmpFlipStage');
+  const cmpFlipBtns = [...document.querySelectorAll('#cmpFlipBtns .chip-btn')];
+  const cmpFlipCaption = document.getElementById('cmpFlipCaption');
+  if (cmpModeTabs.length && cmpPanelSide && cmpPanelFlip) {
+    let activeGain = '10';
+    const flipCaptions = {
+      '1': '表示中：1倍（VRの傾き4度） — 正面の空と高層ビルが広く見えます。',
+      '10': '表示中：10倍（VRの傾き40度） — 同じ4度の傾きでも、真下の道路を見下ろす視点に変わります。'
     };
-    cmpStage.addEventListener('pointerup', endDrag);
-    cmpStage.addEventListener('pointercancel', endDrag);
 
-    cmpStage.addEventListener('keydown', e => {
-      if (e.key === 'ArrowLeft') { e.preventDefault(); setCmpTarget(targetPos - 8, false); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); setCmpTarget(targetPos + 8, false); }
-      else if (e.key === 'Home') { e.preventDefault(); setCmpTarget(0, false); }
-      else if (e.key === 'End') { e.preventDefault(); setCmpTarget(100, false); }
-    });
+    function setFlipGain(g) {
+      activeGain = g === '1' ? '1' : '10';
+      if (cmpFlipStage) cmpFlipStage.dataset.active = activeGain;
+      cmpFlipBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.gain === activeGain ? 'true' : 'false'));
+      if (cmpFlipCaption) cmpFlipCaption.textContent = flipCaptions[activeGain];
+    }
 
-    cmpBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        cmpBtns.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-        setCmpTarget(Number(btn.dataset.pos), true);
+    cmpModeTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const isFlip = tab.dataset.mode === 'flip';
+        cmpModeTabs.forEach(t => t.setAttribute('aria-pressed', t === tab ? 'true' : 'false'));
+        cmpPanelSide.hidden = isFlip;
+        cmpPanelFlip.hidden = !isFlip;
       });
     });
 
-    applyCmp(currentPos);
-    window.addEventListener('resize', () => applyCmp(currentPos));
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => applyCmp(currentPos));
+    cmpFlipBtns.forEach(btn => {
+      btn.addEventListener('click', () => setFlipGain(btn.dataset.gain));
+    });
+
+    if (cmpFlipStage) {
+      cmpFlipStage.addEventListener('click', () => setFlipGain(activeGain === '1' ? '10' : '1'));
+      cmpFlipStage.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); setFlipGain('1'); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); setFlipGain('10'); }
+      });
     }
   }
 
