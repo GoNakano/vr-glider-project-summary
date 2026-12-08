@@ -2114,7 +2114,13 @@ async function mountSkyScene(root) {
   const stepBtns = [...root.querySelectorAll('[data-sky-step]')];
   const announce = root.querySelector('[data-sky-announcement]');
   const statusEl = root.querySelector('[data-sky-status]');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  // 「動きを減らす」設定がオンでも、▶を押した人には動かして見せる（12/08 本人がMacで確認）
+  const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  let motionOptIn = false;
+  const motion = {
+    get matches() { return motionQuery.matches && !motionOptIn; },
+    addEventListener: (...args) => motionQuery.addEventListener(...args),
+  };
   const coarse = matchMedia('(any-pointer: coarse)');
   const tiltEvent = window.DeviceOrientationEvent;
   const ac = new AbortController();
@@ -2184,7 +2190,7 @@ async function mountSkyScene(root) {
 
   function updateAutoBtn() {
     autoBtn.setAttribute('aria-pressed', String(isAutoFlying()));
-    autoBtn.textContent = motion.matches ? '静止表示中' : (userAutoPref ? '自動飛行：オン' : '自動飛行：オフ');
+    autoBtn.textContent = motion.matches ? '止めて表示中（押すと動きます）' : (userAutoPref ? '自動飛行：オン' : '自動飛行：オフ');
   }
 
   function syncControls() {
@@ -2358,8 +2364,8 @@ async function mountSkyScene(root) {
 
   autoBtn.addEventListener('click', () => {
     if (motion.matches) {
-      showStatus('動きを減らす設定がオンのため、止めた画面で表示しています。');
-      return;
+      motionOptIn = true;
+      userAutoPref = false;
     }
     userAutoPref = !userAutoPref;
     if (userAutoPref) {
