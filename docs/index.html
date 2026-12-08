@@ -5,48 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b2d4d">
 <title>SKY HIGH!!! | うつ伏せで乗るVR飛行体験</title>
-<meta name="description" content="バランスボードにうつ伏せで乗り、体を前後に傾けて空を飛ぶVR作品です。VRの国際会議ACM VRST 2026でデモを発表し、HIシンポジウム2026優秀プレゼンテーション賞を受賞しました。">
+<meta name="description" content="バランスボードにうつ伏せで乗り、体を前後に傾けて空を飛ぶVR作品です。VRの国際会議ACM VRST 2026でデモを発表し、HIシンポジウム2026でチームの発表が優秀プレゼンテーション賞を受賞しました。">
 <meta property="og:title" content="SKY HIGH!!! | うつ伏せで乗るVR飛行体験">
 <meta property="og:description" content="現実のボードは前後約4度しか傾きませんが、VRの中では最大80度まで大きく傾きます。チームで開発したVR飛行体験の解説ページです。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gonakano.github.io/vr-glider-project-summary/">
 <meta property="og:image" content="https://gonakano.github.io/vr-glider-project-summary/img/nhk_doerai_pr.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071e3a'/%3E%3Cpath d='M5 19 L17 11 L27 13 L16 20 Z' fill='%23ffffff'/%3E%3Ccircle cx='26' cy='13' r='2.5' fill='%23e88b28'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+  }
+}
+</script>
 <style>
 :root {
-  --sky-deep: #0b2d4d;
-  --sky-mid: #1e6fa8;
-  --sky-pale: #d7ecfa;
+  --sky-deep: #071e3a;
+  --sky-mid: #1a69aa;
+  --sky-pale: #c8e7fb;
   --amber: #e88b28;
-  --amber-hover: #f49b38;
+  --amber-bright: #ffb85c;
   --amber-strong: #9e4f04;
-  --bg: #f5f9fc;
+  --bg: #f4f8fc;
   --surface: #ffffff;
   --surface-soft: #e8f3fb;
   --surface-warm: #fff5e8;
   --ink: #162330;
   --muted: #4b6073;
-  --line: #d7e3ec;
-  --shadow: 0 22px 60px -24px rgba(11, 45, 77, 0.28);
-  --radius-lg: 20px;
-  --radius-md: 14px;
+  --line: #d6e2ec;
+  --shadow: 0 18px 46px -22px rgba(7, 30, 58, 0.25);
+  --radius-lg: 18px;
+  --radius-md: 12px;
   --content: 1120px;
   --font-sans: "M PLUS 1p", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
   --font-display: "Outfit", "M PLUS 1p", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; background: var(--bg); }
+html { scroll-behavior: smooth; scroll-padding-top: 62px; background: var(--bg); }
 body {
   margin: 0;
   color: var(--ink);
   background: var(--bg);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.85;
+  font-size: 15.5px;
+  line-height: 1.75;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
@@ -55,13 +63,17 @@ a:hover { color: var(--sky-deep); }
 img { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
 button, a { -webkit-tap-highlight-color: transparent; }
-:where(section[id], h3[id]) { scroll-margin-top: 76px; }
+:where(section[id], h3[id]) { scroll-margin-top: 64px; }
 :focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; border-radius: 6px; }
-.sky-hero :focus-visible, .cockpit :focus-visible, .gauge-panel :focus-visible, .site-footer :focus-visible { outline-color: #ffffff; }
+.sky-scene :focus-visible, .site-footer :focus-visible { outline-color: #ffffff; }
 
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 .skip-link {
-  position: fixed; top: 12px; left: 12px; z-index: 100;
-  transform: translateY(-180%); padding: 10px 16px;
+  position: fixed; top: 10px; left: 10px; z-index: 100;
+  transform: translateY(-180%); padding: 8px 14px;
   color: var(--sky-deep); background: var(--amber);
   border-radius: 8px; font-weight: 800; text-decoration: none;
 }
@@ -69,262 +81,365 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .container { width: min(calc(100% - 40px), var(--content)); margin-inline: auto; }
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   color: var(--sky-mid);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 .eyebrow--warm { color: var(--amber-strong); }
-.section { padding: clamp(3.4rem, 7vw, 5.2rem) 0; }
+.section { padding: clamp(1.25rem, 2.3vw, 1.85rem) 0; }
 .section--white { background: var(--surface); border-block: 1px solid var(--line); }
 .section-title {
-  margin: 0 0 10px;
+  margin: 0 0 5px;
   color: var(--sky-deep);
-  font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+  font-size: clamp(1.2rem, 2.1vw, 1.54rem);
   font-weight: 800;
-  line-height: 1.32;
+  line-height: 1.26;
 }
 .section-lead {
-  max-width: 46rem;
-  margin: 0 0 28px;
+  max-width: 48rem;
+  margin: 0 0 12px;
   color: var(--muted);
-  font-size: 0.98rem;
+  font-size: 0.9rem;
 }
 
-/* ========== Hero: 空へ傾く入口 ========== */
-.sky-hero {
+/* ========== Hero: 3D Sky Flight Scene ========== */
+.sky-scene {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: min(88svh, 820px);
-  padding-top: clamp(2.4rem, 5.5vw, 4.2rem);
+  isolation: isolate;
+  display: grid;
+  min-height: min(90svh, 680px);
+  overflow: clip;
   color: #ffffff;
-  background: linear-gradient(180deg, #0b2d4d 0%, #144b7c 42%, #1e6fa8 74%, #95cbeb 93%, #d7ecfa 100%);
-  overflow: hidden;
+  color-scheme: dark;
+  background: linear-gradient(180deg, #061b36 0%, #104982 44%, #2178bf 78%, #a6d8f7 100%);
 }
-.sky-backdrop { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.sky-world { position: absolute; inset: -6%; animation: sky-settle 1.35s cubic-bezier(.22, 1, .36, 1) both; }
-.sky-world svg { width: 100%; height: 100%; display: block; }
-@keyframes sky-settle {
-  0% { transform: rotate(-3.4deg) translateY(26px) scale(1.04); }
-  100% { transform: none; }
+.sky-scene[data-fallback] { min-height: auto; }
+.sky-canvas, .sky-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.sky-glider { animation: takeoff 1.45s cubic-bezier(.16, 1, .3, 1) both; }
-@keyframes takeoff {
-  0% { opacity: 0; transform: translate(-170px, 72px); }
-  100% { opacity: 1; transform: none; }
+.sky-canvas {
+  display: block;
+  visibility: hidden;
 }
-.contrail {
-  stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: contrail 1.4s .15s cubic-bezier(.16, 1, .3, 1) forwards;
-}
-@keyframes contrail { to { stroke-dashoffset: 0; } }
-.rise { animation: rise .85s .2s cubic-bezier(.22, 1, .36, 1) both; }
-.rise--late { animation-delay: .36s; }
-@keyframes rise {
-  0% { opacity: 0; transform: translateY(18px); }
-  100% { opacity: 1; transform: none; }
+.sky-scene[data-rendering] .sky-canvas { visibility: visible; }
+.sky-shade {
+  background:
+    linear-gradient(95deg, rgba(5, 22, 44, 0.8) 0%, rgba(7, 30, 58, 0.48) 32%, rgba(7, 30, 58, 0.04) 56%),
+    linear-gradient(0deg, rgba(6, 22, 42, 0.88) 0%, rgba(7, 30, 58, 0.42) 22%, transparent 42%);
 }
 
-.hero-content {
+.sky-interface {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.96fr);
-  align-items: center;
-  gap: clamp(1.8rem, 4.5vw, 3.8rem);
-  padding-bottom: clamp(3rem, 6vw, 4.8rem);
+  grid-template-rows: auto minmax(56px, 1fr) auto;
+  padding: clamp(1.35rem, 3.2vw, 2.2rem) 0 clamp(0.9rem, 2vw, 1.35rem);
+  pointer-events: none;
 }
-.hero-kicker {
-  margin: 0 0 10px;
-  color: #f4a949;
-  font-size: 0.86rem;
+.sky-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 18px 28px;
+}
+.sky-scene[data-fallback] .sky-top {
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+}
+.sky-scene[data-fallback] .sky-interface {
+  grid-template-rows: auto auto;
+  padding: clamp(1.8rem, 4vw, 2.8rem) 0 clamp(1.4rem, 3vw, 2rem);
+}
+.sky-scene[data-fallback] .sky-flight-area { display: none; }
+.sky-copy { max-width: 28.5rem; }
+.sky-kicker {
+  margin: 0 0 4px;
+  color: var(--amber-bright);
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.06em;
 }
-.hero-copy h1 {
+.sky-copy h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.8rem, 6.5vw, 4.7rem);
+  font-size: clamp(1.75rem, 3.1vw, 2.55rem);
   font-weight: 800;
-  line-height: 1.04;
+  line-height: 1.08;
   letter-spacing: 0.02em;
 }
-.hero-en {
-  margin: 8px 0 18px;
-  color: rgba(215, 236, 250, 0.88);
+.sky-en {
+  margin: 4px 0 10px;
+  color: rgba(200, 231, 251, 0.88);
   font-family: var(--font-display);
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   font-weight: 500;
-  letter-spacing: 0.03em;
 }
-.hero-lead {
-  max-width: 34em;
-  margin: 0 0 22px;
-  color: rgba(255, 255, 255, 0.95);
-  font-size: 1.02rem;
+.sky-lead {
+  margin: 0 0 12px;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.92rem;
+  line-height: 1.65;
 }
-.hero-facts {
+.sky-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
-  margin: 0 0 24px;
+  margin: 0 0 14px;
   list-style: none;
 }
-.hero-facts li {
-  padding: 5px 12px;
+.sky-facts li {
+  padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  background: rgba(11, 45, 77, 0.45);
-  border: 1px solid rgba(215, 236, 250, 0.36);
+  background: rgba(7, 30, 58, 0.56);
+  border: 1px solid rgba(200, 231, 251, 0.36);
   color: #ffffff;
 }
-.hero-facts li.award {
+.sky-facts li.award {
   background: var(--amber);
   border-color: var(--amber);
   color: var(--sky-deep);
 }
-.hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.sky-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 11px 22px;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 15px;
   border: 1.5px solid var(--amber);
   border-radius: 999px;
   color: var(--sky-deep);
   background: var(--amber);
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: 0.84rem;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+  pointer-events: auto;
+  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
 }
 .button:hover {
-  transform: translateY(-2px);
-  background: var(--amber-hover);
-  border-color: var(--amber-hover);
+  transform: translateY(-1px);
+  background: var(--amber-bright);
+  border-color: var(--amber-bright);
   color: var(--sky-deep);
 }
-.button--sky {
+.button--ghost {
   color: #ffffff;
-  background: rgba(11, 45, 77, 0.48);
-  border-color: rgba(215, 236, 250, 0.55);
+  background: rgba(7, 30, 58, 0.58);
+  border-color: rgba(200, 231, 251, 0.55);
 }
-.button--sky:hover {
+.button--ghost:hover {
   color: #ffffff;
-  background: rgba(11, 45, 77, 0.78);
+  background: rgba(7, 30, 58, 0.86);
   border-color: #ffffff;
 }
 
-.cockpit {
+/* Fallback photo shown ONLY when WebGL is unavailable */
+.sky-fallback {
+  display: none;
+  width: 100%;
+  max-width: 490px;
+  justify-self: end;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(7, 30, 58, 0.82);
+  border: 1px solid rgba(200, 231, 251, 0.34);
+  box-shadow: 0 24px 50px -22px rgba(4, 18, 36, 0.72);
+  pointer-events: auto;
+}
+.sky-scene[data-fallback] .sky-fallback { display: grid; gap: 8px; }
+.sky-fallback img { width: 100%; height: auto; border-radius: 9px; }
+.sky-fallback-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sky-fallback-cap { margin: 0; font-size: 0.78rem; color: var(--sky-pale); line-height: 1.5; flex: 1 1 200px; }
+.sky-retry-btn {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--amber-bright);
+  background: rgba(7, 30, 58, 0.72);
+  color: var(--amber-bright);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sky-retry-btn:hover { background: var(--amber); color: var(--sky-deep); border-color: var(--amber); }
+.sky-scene[data-fallback] .sky-note { display: none; }
+
+/* Flight interactive zone */
+.sky-flight-area {
+  position: relative;
   display: grid;
-  gap: 12px;
-  padding: clamp(14px, 2vw, 20px);
-  background: rgba(11, 45, 77, 0.76);
-  border: 1px solid rgba(215, 236, 250, 0.3);
-  border-radius: 18px;
-  box-shadow: 0 28px 60px -24px rgba(11, 45, 77, 0.65);
-  backdrop-filter: blur(12px);
+  place-items: center;
+  min-height: 0;
 }
-.cockpit-head {
-  display: flex;
-  flex-wrap: wrap;
+.sky-slider {
+  position: absolute;
+  inset: 4px 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.sky-slider span { display: none; }
+
+/* Bottom HUD */
+.sky-instruments { padding-top: 6px; }
+.sky-hud {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.25fr) minmax(240px, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  font-size: 0.84rem;
+  gap: 10px 24px;
+  padding: 12px 16px;
+  border: 1px solid rgba(200, 231, 251, 0.38);
+  border-top-color: rgba(200, 231, 251, 0.65);
+  border-radius: 12px;
+  background: rgba(7, 30, 58, 0.82);
+  backdrop-filter: blur(10px);
 }
-.cockpit-title {
-  color: var(--sky-pale);
-  font-weight: 700;
-}
-.cockpit-metric {
-  display: inline-flex;
-  align-items: center;
+.sky-scene[data-fallback] .sky-hud { display: none; }
+.sky-equation {
+  display: grid;
+  grid-template-columns: 1fr auto 0.62fr auto 1.25fr;
+  align-items: end;
   gap: 6px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
-.cockpit-metric b { color: #f4a949; }
-.cockpit-photo {
-  width: 100%;
-  height: auto;
-  border-radius: 12px;
-  border: 1px solid rgba(215, 236, 250, 0.22);
+.sky-reading { display: grid; align-content: end; min-width: 0; line-height: 1.1; }
+.sky-reading > span { margin-bottom: 2px; color: var(--sky-pale); font-size: 0.72rem; font-weight: 700; }
+.sky-reading b, .sky-operator { font-family: var(--font-display); }
+.sky-reading b { font-size: clamp(1.1rem, 2.2vw, 1.75rem); font-weight: 700; white-space: nowrap; }
+.sky-multiplier b { color: var(--amber-bright); transform-origin: left bottom; }
+.sky-pitch b { font-size: clamp(1.45rem, 3.1vw, 2.4rem); line-height: 0.96; color: #ffffff; }
+.sky-pitch-dir {
+  display: inline-block;
+  margin-left: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--amber-bright);
+  vertical-align: middle;
 }
-.cockpit-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.82rem;
-  color: rgba(215, 236, 250, 0.9);
-}
-.cockpit-jump {
-  color: #f4a949;
-  font-weight: 800;
-  text-decoration: none;
-}
-.cockpit-jump:hover { color: #ffffff; text-decoration: underline; }
+.sky-operator { margin-bottom: 2px; color: var(--sky-pale); font-size: 1rem; }
 
-.cloud-edge { position: relative; z-index: 3; margin-top: -1px; line-height: 0; }
-.cloud-edge svg { display: block; width: 100%; height: clamp(42px, 6vw, 84px); }
+.sky-gains {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sky-gain-btn {
+  width: 100%;
+  min-height: 28px;
+  padding: 3px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(200, 231, 251, 0.35);
+  background: rgba(7, 30, 58, 0.55);
+  color: var(--sky-pale);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.sky-gain-btn:hover { border-color: #ffffff; color: #ffffff; }
+.sky-gain-btn[aria-current="step"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--sky-deep);
+}
+
+.sky-controls { min-width: 0; }
+.sky-controls p { margin: 0; color: var(--sky-pale); font-size: 0.78rem; line-height: 1.5; }
+.sky-touch-hint { display: none; }
+.sky-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.sky-actions button {
+  min-height: 34px;
+  padding: 4px 11px;
+  border: 1px solid rgba(200, 231, 251, 0.45);
+  border-radius: 8px;
+  color: #ffffff;
+  background: rgba(7, 30, 58, 0.68);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.sky-actions button:hover, .sky-actions button[aria-pressed="true"] {
+  border-color: var(--amber-bright);
+  color: var(--amber-bright);
+}
+.sky-actions button:disabled { opacity: 0.55; cursor: default; }
+.sky-status { margin: 5px 0 0; color: #ffe1b8; font-size: 0.75rem; }
+.sky-status:empty { margin: 0; height: 0; overflow: hidden; }
+
+.sky-note {
+  margin: 8px 0 0;
+  color: rgba(200, 231, 251, 0.9);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  text-align: center;
+}
 
 /* ========== Sticky Navigation ========== */
 .site-nav {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(245, 249, 252, 0.92);
+  background: rgba(244, 248, 252, 0.94);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(10px);
 }
 .site-nav-inner {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
   overflow-x: auto;
   white-space: nowrap;
-  padding: 12px 0;
-  font-size: 0.88rem;
+  padding: 10px 0;
+  font-size: 0.85rem;
 }
 .site-nav a {
   position: relative;
-  padding: 4px 0;
+  padding: 3px 0;
   color: var(--muted);
   font-weight: 700;
   text-decoration: none;
-  transition: color 160ms ease;
 }
 .site-nav a:hover, .site-nav a.is-active { color: var(--sky-deep); }
 .site-nav a::after {
   content: "";
   position: absolute;
-  left: 0; right: 0; bottom: -12px;
+  left: 0; right: 0; bottom: -10px;
   height: 3px;
   background: var(--amber);
   transform: scaleX(0);
-  transition: transform 200ms ease;
+  transition: transform 180ms ease;
 }
 .site-nav a.is-active::after { transform: scaleX(1); }
 
-/* ========== Interactive 1: Real VR Side-by-Side & Flip Compare ========== */
-.interactive-card {
+/* ========== Section 1: VR Compare + Compact Pitch Dial ========== */
+.card {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  padding: clamp(18px, 3vw, 28px);
+  padding: clamp(16px, 2.5vw, 22px);
   box-shadow: var(--shadow);
 }
 .interactive-bar {
@@ -332,61 +447,39 @@ button, a { -webkit-tap-highlight-color: transparent; }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
-  margin-bottom: 18px;
+  gap: 10px 14px;
+  margin-bottom: 14px;
 }
 .mode-tabs {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 4px;
+  gap: 5px;
+  padding: 3px;
   border-radius: 999px;
   background: var(--bg);
   border: 1px solid var(--line);
 }
 .mode-tab {
-  min-height: 36px;
-  padding: 6px 15px;
+  min-height: 34px;
+  padding: 5px 13px;
   border-radius: 999px;
   border: 0;
   background: transparent;
   color: var(--muted);
   font-family: var(--font-sans);
-  font-size: 0.86rem;
+  font-size: 0.83rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 150ms ease, color 150ms ease;
 }
 .mode-tab:hover { color: var(--sky-deep); }
-.mode-tab[aria-pressed="true"] {
-  background: var(--sky-deep);
-  color: #ffffff;
-}
-.cmp-readout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-family: var(--font-display);
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: var(--sky-deep);
-  font-variant-numeric: tabular-nums;
-}
-.cmp-readout span {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--surface-soft);
-}
-.cmp-readout span.hi {
-  background: var(--sky-deep);
-  color: #ffffff;
-}
-.cmp-readout span.hi b { color: #f4a949; }
+.mode-tab[aria-pressed="true"] { background: var(--sky-deep); color: #ffffff; }
+
+.cmp-credit-inline { font-size: 0.79rem; color: var(--muted); }
 
 .cmp-side-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 14px;
 }
 .cmp-frame {
   margin: 0;
@@ -404,50 +497,26 @@ button, a { -webkit-tap-highlight-color: transparent; }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 10px;
-  padding: 10px 14px;
+  gap: 4px 8px;
+  padding: 8px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .cmp-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 800;
   background: var(--surface-soft);
   color: var(--sky-deep);
 }
-.cmp-badge--hi {
-  background: var(--surface-warm);
-  color: var(--amber-strong);
-}
-.cmp-frame-metric {
-  font-family: var(--font-display);
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
+.cmp-badge--hi { background: var(--surface-warm); color: var(--amber-strong); }
+.cmp-frame-metric { font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .cmp-frame--hi .cmp-frame-metric strong { color: var(--amber-strong); }
-.cmp-frame img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1640 / 818;
-  object-fit: cover;
-  background: var(--sky-deep);
-}
-.cmp-frame figcaption {
-  padding: 10px 14px;
-  font-size: 0.88rem;
-  color: var(--muted);
-}
+.cmp-frame img { width: 100%; height: auto; aspect-ratio: 1640 / 818; object-fit: cover; }
+.cmp-frame figcaption { padding: 8px 12px; font-size: 0.84rem; color: var(--muted); }
 
-.cmp-flip-wrap {
-  max-width: 820px;
-  margin: 0 auto;
-}
+.cmp-flip-wrap { max-width: 780px; margin: 0 auto; }
 .cmp-flip-stage {
   position: relative;
   display: block;
@@ -466,592 +535,662 @@ button, a { -webkit-tap-highlight-color: transparent; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity 220ms ease;
+  transition: opacity 200ms ease;
 }
 .cmp-flip-stage[data-active="1"] .cmp-flip-g10 { opacity: 0; }
 .cmp-flip-stage[data-active="10"] .cmp-flip-g10 { opacity: 1; }
 .cmp-flip-bar {
-  margin-top: 14px;
+  margin-top: 10px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 8px 14px;
 }
-.cmp-flip-caption {
-  margin: 8px 0 0;
-  font-size: 0.9rem;
-  color: var(--ink);
-  font-weight: 700;
-}
-.cmp-flip-hint {
-  font-size: 0.84rem;
-  color: var(--muted);
-}
-.cmp-meta-row {
-  margin-top: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.84rem;
-  color: var(--muted);
-}
-.btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn {
-  min-height: 38px;
-  padding: 6px 14px;
+  min-height: 36px;
+  padding: 5px 12px;
   border-radius: 999px;
   border: 1.5px solid var(--line);
   background: var(--bg);
   color: var(--sky-deep);
   font-family: var(--font-sans);
-  font-size: 0.86rem;
+  font-size: 0.83rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
 }
-.chip-btn:hover { border-color: var(--sky-mid); background: var(--surface-soft); }
-.chip-btn[aria-pressed="true"] {
-  background: var(--sky-deep);
-  border-color: var(--sky-deep);
-  color: #ffffff;
-}
-.chip-btn--amber[aria-pressed="true"] {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--sky-deep);
-}
-.disclosure-note {
-  margin: 14px 0 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--bg);
-  border-left: 3px solid var(--sky-mid);
-  color: var(--muted);
-  font-size: 0.84rem;
-}
+.chip-btn[aria-pressed="true"] { background: var(--sky-deep); border-color: var(--sky-deep); color: #ffffff; }
+.chip-btn--amber[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--sky-deep); }
+.cmp-flip-caption { margin: 6px 0 0; font-size: 0.86rem; font-weight: 700; color: var(--ink); }
+.cmp-flip-hint { font-size: 0.8rem; color: var(--muted); }
 
-/* ========== Interactive 2: 5-Stage Flight Pitch Instrument ========== */
-.gauge-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: clamp(20px, 3.5vw, 36px);
-  align-items: center;
-  padding: clamp(20px, 3vw, 30px);
-  border-radius: var(--radius-lg);
+/* Compact pitch dial bar */
+.mini-gauge {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
   color: #ffffff;
-  background: linear-gradient(155deg, #0b2d4d 0%, #113d67 60%, #175285 100%);
-  box-shadow: var(--shadow);
-}
-.gauge-dial-wrap {
-  display: flex;
-  flex-direction: column;
+  background: linear-gradient(150deg, #071e3a 0%, #11406c 100%);
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px 16px;
   align-items: center;
-  gap: 12px;
 }
-.gauge-svg {
-  width: 100%;
-  max-width: 340px;
-  height: auto;
-  display: block;
-}
-@media (pointer: fine) {
-  .gauge-svg { cursor: ns-resize; }
-}
-.gauge-legend {
+.mini-dial { width: 88px; height: 88px; display: block; margin: 0 auto; }
+.mini-gauge-top {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-  font-size: 0.82rem;
-  color: var(--sky-pale);
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 8px;
 }
-.legend-item { display: inline-flex; align-items: center; gap: 6px; }
-.legend-swatch { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
-.legend-swatch--real { background: #8fd3ff; }
-.legend-swatch--vr { background: #e88b28; }
-
-.gauge-readouts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.readout-box {
-  padding: 12px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(215, 236, 250, 0.22);
-  text-align: center;
-}
-.readout-box--accent {
-  background: rgba(232, 139, 40, 0.18);
-  border-color: rgba(232, 139, 40, 0.65);
-}
-.readout-label {
-  display: block;
-  font-size: 0.76rem;
-  color: var(--sky-pale);
-  margin-bottom: 2px;
-}
-.readout-num {
-  font-family: var(--font-display);
-  font-size: clamp(1.2rem, 2.4vw, 1.7rem);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-}
-.readout-box--accent .readout-num { color: #f4a949; }
-
-.gain-buttons {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 16px;
-}
-.gain-btn {
-  padding: 9px 4px;
-  border-radius: 10px;
-  border: 1.5px solid rgba(215, 236, 250, 0.3);
-  background: rgba(11, 45, 77, 0.55);
-  color: #ffffff;
+.mini-gauge-title { font-size: 0.86rem; font-weight: 800; color: #ffffff; }
+.mini-formula {
   font-family: var(--font-display);
   font-size: 0.96rem;
   font-weight: 700;
-  cursor: pointer;
-  transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+  color: var(--amber-bright);
+  font-variant-numeric: tabular-nums;
 }
-.gain-btn:hover { border-color: #ffffff; transform: translateY(-1px); }
-.gain-btn[aria-pressed="true"] {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--sky-deep);
-}
-.slider-card {
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(11, 45, 77, 0.55);
-  border: 1px solid rgba(215, 236, 250, 0.24);
-  margin-bottom: 14px;
-}
-.slider-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.86rem;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-.slider-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.mini-btn {
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(215, 236, 250, 0.45);
-  background: transparent;
-  color: #ffffff;
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.mini-btn[aria-pressed="true"] {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: var(--sky-deep);
-}
-.tilt-range {
-  width: 100%;
-  accent-color: var(--amber);
-  cursor: pointer;
-  height: 24px;
-}
-.slider-scale {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.76rem;
-  color: rgba(215, 236, 250, 0.84);
-}
-.stage-desc {
-  margin: 0;
-  font-size: 0.9rem;
-  color: rgba(255, 255, 255, 0.92);
-}
-.stage-desc strong { color: #f4a949; }
-.gauge-status {
-  margin: 8px 0 0;
-  font-size: 0.82rem;
-  color: var(--sky-pale);
-  min-height: 1.4em;
-}
-.formula-strip {
-  margin-top: 18px;
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-.formula-math {
-  font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 700;
-  color: var(--sky-deep);
-  letter-spacing: 0.03em;
-}
-.formula-explain {
-  margin: 0;
-  flex: 1 1 320px;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-/* ========== TV Section ========== */
-.tv-grid {
+.mini-controls-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: clamp(20px, 4vw, 38px);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 14px;
   align-items: center;
 }
-.tv-photo {
-  width: 100%;
-  height: auto;
-  border-radius: 0;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+.mini-gains { display: flex; flex-wrap: wrap; gap: 5px; }
+.mini-gain-btn {
+  min-width: 42px;
+  min-height: 32px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(200, 231, 251, 0.35);
+  background: rgba(7, 30, 58, 0.55);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
 }
-.tv-info h3 {
-  margin: 0 0 10px;
-  color: var(--sky-deep);
-  font-size: 1.3rem;
-  line-height: 1.35;
-}
-.tv-info p { margin: 0 0 14px; color: var(--muted); }
-.tv-schedule {
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--surface-warm);
-  border: 1px solid rgba(232, 139, 40, 0.38);
-  color: var(--ink);
-  font-size: 0.94rem;
-}
-.tv-schedule strong { color: var(--amber-strong); }
-.tv-credit { margin: 10px 0 0; font-size: 0.82rem; color: var(--muted); }
+.mini-gain-btn[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--sky-deep); }
+.mini-range { width: 100%; accent-color: var(--amber); cursor: pointer; }
+.mini-scale { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--sky-pale); }
+.mini-desc { margin: 6px 0 0; font-size: 0.8rem; color: rgba(200, 231, 251, 0.92); }
 
-/* ========== Story & Timeline ========== */
-.craft-grid {
+.note-strip {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  border-left: 3px solid var(--sky-mid);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* ========== Section 2: Board Photo + NHK TV Side-by-Side ========== */
+.media-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+  align-items: stretch;
 }
-.craft-card {
-  padding: 22px 24px;
-  background: var(--surface);
+.media-card {
+  background: var(--bg);
   border: 1px solid var(--line);
-  border-top: 3px solid var(--sky-mid);
   border-radius: var(--radius-md);
-}
-.craft-card--warm { border-top-color: var(--amber); }
-.craft-label {
-  display: inline-block;
-  margin-bottom: 6px;
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: var(--sky-mid);
-}
-.craft-card--warm .craft-label { color: var(--amber-strong); }
-.craft-card h3 {
-  margin: 0 0 8px;
-  color: var(--sky-deep);
-  font-size: 1.08rem;
-  line-height: 1.4;
-}
-.craft-card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
-
-.sub-heading {
-  margin: 44px 0 18px;
-  color: var(--sky-deep);
-  font-size: 1.28rem;
-  font-weight: 800;
-}
-.recognition-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: clamp(24px, 4.5vw, 48px);
-  align-items: start;
-}
-.rec-list, .timeline {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.rec-list li {
-  display: grid;
-  grid-template-columns: 6.2rem minmax(0, 1fr);
-  gap: 4px 16px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
-}
-.rec-list li:first-child { padding-top: 4px; }
-.rec-tag { font-size: 0.8rem; font-weight: 800; color: var(--sky-mid); }
-.rec-tag--award { color: var(--amber-strong); }
-.rec-list strong { display: block; color: var(--ink); font-size: 0.98rem; }
-.rec-list p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
-
-.timeline li {
-  display: grid;
-  grid-template-columns: 8.6rem minmax(0, 1fr);
-  gap: 4px 16px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-.timeline li:first-child { padding-top: 4px; }
-.timeline time {
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--sky-mid);
-}
-.timeline p { margin: 0; color: var(--muted); font-size: 0.92rem; }
-
-/* ========== System, Board, App ========== */
-.fig-box {
-  margin: 0 0 22px;
   padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.media-card h3 { margin: 0; color: var(--sky-deep); font-size: 1.08rem; line-height: 1.35; }
+.media-card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.media-photo { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+.tv-photo { width: 100%; height: auto; border-radius: 0; border: 1px solid var(--line); }
+.tv-schedule {
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--surface-warm);
+  border: 1px solid rgba(232, 139, 40, 0.4);
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+.tv-schedule strong { color: var(--amber-strong); }
+.small-credit { font-size: 0.78rem !important; color: var(--muted); }
+
+/* ========== Section 3: System & Hardware ========== */
+.fig-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.fig-box {
+  margin: 0;
+  padding: 8px 10px;
   background: #ffffff;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
-.fig-box img { width: 100%; height: auto; }
-.fig-box figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+.fig-box img { width: 100%; max-height: 172px; object-fit: contain; }
+.fig-box figcaption { margin-top: 5px; font-size: 0.78rem; color: var(--muted); }
 
 .two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-.three-col {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  margin-top: 18px;
 }
 .info-box {
-  padding: 20px 22px;
-  background: var(--bg);
+  padding: 16px 18px;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
 }
-.section:not(.section--white) .info-box { background: var(--surface); }
-.info-box h4 { margin: 0 0 8px; color: var(--sky-deep); font-size: 1.02rem; }
-.info-box p { margin: 0; color: var(--muted); font-size: 0.93rem; }
-
-.step-list {
-  margin: 0;
-  padding-left: 1.35em;
-  color: var(--ink);
-}
-.step-list li { margin: 6px 0; }
+.section--white .info-box { background: var(--bg); }
+.info-box h3 { margin: 0 0 8px; color: var(--sky-deep); font-size: 1.02rem; }
+.info-box p { margin: 0 0 8px; color: var(--muted); font-size: 0.89rem; }
+.info-box p:last-child { margin-bottom: 0; }
 
 .spec-table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  font-size: 0.94rem;
+  font-size: 0.86rem;
+  margin-bottom: 8px;
 }
 .spec-table th, .spec-table td {
-  padding: 11px 14px;
+  padding: 7px 10px;
   text-align: left;
   border-bottom: 1px solid var(--line);
 }
 .spec-table th { background: var(--surface-soft); color: var(--sky-deep); font-weight: 800; }
-.spec-table th:first-child, .spec-table td:first-child { white-space: nowrap; font-weight: 700; color: var(--sky-deep); }
+.spec-table td:first-child { white-space: nowrap; font-weight: 700; color: var(--sky-deep); }
 .spec-table tr:last-child td { border-bottom: 0; }
 
 .tech-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   padding: 0;
-  margin: 18px 0 0;
+  margin: 12px 0 0;
   list-style: none;
 }
 .tech-tags li {
-  padding: 5px 12px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--surface-soft);
   border: 1px solid var(--line);
   color: var(--sky-deep);
-  font-size: 0.84rem;
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
-/* ========== Publications & Future ========== */
-.pub-card {
-  padding: 24px 26px;
-  background: var(--surface);
+/* ========== Section 4: Craft (3 cards) & Milestones ========== */
+.craft-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.craft-card {
+  padding: 16px 18px;
+  background: var(--bg);
   border: 1px solid var(--line);
+  border-top: 3px solid var(--sky-mid);
   border-radius: var(--radius-md);
 }
-.pub-item { margin: 0; padding: 0; color: var(--muted); font-size: 0.94rem; }
-.pub-item + .pub-item { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
-.pub-item strong { display: block; color: var(--sky-deep); font-size: 1rem; margin-bottom: 4px; }
+.craft-card--warm { border-top-color: var(--amber); }
+.craft-label { display: inline-block; margin-bottom: 4px; font-size: 0.74rem; font-weight: 800; color: var(--sky-mid); }
+.craft-card--warm .craft-label { color: var(--amber-strong); }
+.craft-card h3 { margin: 0 0 6px; color: var(--sky-deep); font-size: 0.98rem; line-height: 1.38; }
+.craft-card p { margin: 0; color: var(--muted); font-size: 0.86rem; }
+
+.timeline-strip {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.timeline-strip li {
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.timeline-strip time {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--sky-mid);
+  margin-bottom: 2px;
+}
+.timeline-strip p { margin: 0; font-size: 0.79rem; color: var(--muted); line-height: 1.45; }
+
+/* ========== Section 5: Publications & Future ========== */
+.pub-item { margin: 0; color: var(--muted); font-size: 0.86rem; line-height: 1.65; }
+.pub-item + .pub-item { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pub-item strong { display: block; color: var(--sky-deep); font-size: 0.92rem; margin-bottom: 2px; }
 .award-inline { color: var(--amber-strong); font-weight: 800; }
+.bullet-list { margin: 0; padding-left: 1.25em; color: var(--muted); font-size: 0.88rem; }
+.bullet-list li { margin: 5px 0; }
 
 /* ========== Footer ========== */
 .site-footer {
-  padding: 40px 0 52px;
-  color: rgba(215, 236, 250, 0.86);
+  padding: 20px 0 26px;
+  color: rgba(200, 231, 251, 0.88);
   background: var(--sky-deep);
-  font-size: 0.84rem;
-  line-height: 1.8;
+  font-size: 0.78rem;
+  line-height: 1.65;
 }
-.site-footer a { color: #f4a949; }
-.site-footer p { margin: 0 0 8px; }
+.site-footer a { color: var(--amber-bright); }
+.site-footer p { margin: 0 0 4px; }
 .site-footer p:last-child { margin-bottom: 0; }
 
 /* ========== Responsive ========== */
-@media (max-width: 900px) {
-  .hero-content, .gauge-panel, .tv-grid, .recognition-grid { grid-template-columns: 1fr; }
-  .sky-hero { min-height: auto; }
-  .ladder, .sky-glider, .contrail { display: none; }
+@media (max-width: 960px) {
+  .craft-grid, .fig-grid { grid-template-columns: 1fr; }
+  .timeline-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 760px) {
-  .cmp-side-grid { grid-template-columns: 1fr; }
+@media (max-width: 820px) {
+  .sky-scene[data-fallback] .sky-top { grid-template-columns: 1fr; }
+  .sky-fallback { justify-self: start; }
+  .sky-copy { max-width: 30rem; }
+  .sky-shade {
+    background: linear-gradient(180deg, rgba(6, 24, 46, 0.82) 8%, rgba(7, 30, 58, 0.56) 36%, rgba(7, 30, 58, 0.14) 56%, rgba(6, 22, 42, 0.88) 96%);
+  }
+  .sky-hud { grid-template-columns: 1fr; gap: 10px; }
+  .media-grid, .two-col, .cmp-side-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .container { width: min(calc(100% - 28px), var(--content)); }
-  .craft-grid, .two-col, .three-col { grid-template-columns: 1fr; }
-  .rec-list li, .timeline li { grid-template-columns: 1fr; gap: 2px; }
-  .gain-buttons { gap: 6px; }
-  .readout-box { padding: 10px 6px; }
+  .sky-scene { min-height: min(100svh, 740px); }
+  .sky-interface { padding: 1rem 0 0.85rem; }
+  .sky-copy h1 { font-size: clamp(1.55rem, 6.8vw, 2.05rem); }
+  .sky-lead { font-size: 0.84rem; margin-bottom: 10px; }
+  .sky-facts li { font-size: 0.72rem; padding: 3px 8px; }
+  .sky-hud { padding: 10px 12px; }
+  .sky-reading b { font-size: 1.12rem; }
+  .sky-pitch b { font-size: 1.55rem; }
+  .sky-desktop-hint { display: none; }
+  .sky-touch-hint { display: block; }
+  .mini-gauge { grid-template-columns: 1fr; }
+  .mini-controls-row { grid-template-columns: 1fr; }
+  .timeline-strip { grid-template-columns: 1fr; }
+}
+@media (pointer: coarse) {
+  .sky-desktop-hint { display: none; }
+  .sky-touch-hint { display: block; }
+}
+.sky-scene[data-input="touch"] .sky-desktop-hint,
+.sky-scene[data-input="mouse"] .sky-touch-hint { display: none; }
+.sky-scene[data-input="touch"] .sky-touch-hint,
+.sky-scene[data-input="mouse"] .sky-desktop-hint { display: block; }
+@media (any-pointer: coarse) {
+  .sky-interface { grid-template-rows: auto minmax(92px, 1fr) auto; }
+  .sky-slider:not([aria-disabled="true"]) {
+    inset: 6% 0 6% auto;
+    width: min(26%, 94px);
+    min-height: 76px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 4px;
+    background: rgba(7, 30, 58, 0.62);
+    border-color: rgba(200, 231, 251, 0.55);
+    color: #ffffff;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .sky-slider:not([aria-disabled="true"]) span { display: block; line-height: 1.2; }
+  .sky-slider .sky-slider-label { color: var(--sky-pale); font-size: 0.64rem; text-align: center; }
 }
 
-/* ========== Reduced Motion ========== */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .sky-world, .sky-glider, .contrail, .rise {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    stroke-dashoffset: 0 !important;
-  }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
+
+/* ===== 文字を減らした版の調整 ===== */
+.sky-copy { max-width: 31rem; }
+.pub-authors { margin: 2px 0 4px; font-size: 0.8rem; color: var(--muted); }
+.pub-authors summary { cursor: pointer; color: var(--sky-mid); font-weight: 700; }
+.section-title { margin-bottom: 12px; }
+.sky-facts li { font-size: 0.72rem; padding: 3px 9px; }
+@media (max-width: 640px) {
+  .sky-copy h1 { font-size: 1.6rem; }
+  .sky-lead { font-size: 0.82rem; line-height: 1.6; margin-bottom: 8px; }
+  .sky-facts { gap: 4px; margin-bottom: 10px; }
+  .sky-facts li { font-size: 0.68rem; padding: 2px 8px; }
+  .sky-links .button { min-height: 32px; padding: 4px 12px; font-size: 0.76rem; }
+  .sky-hud { padding: 8px 10px; gap: 6px; }
+  .sky-actions { margin-top: 4px; }
+  .sky-actions button { min-height: 30px; padding: 3px 9px; font-size: 0.72rem; }
+  .sky-note { font-size: 0.66rem; margin-top: 6px; }
+}
+
+/* ===== 最初の画面をすっきりさせる（12/08 スマホ確認後） ===== */
+/* 実績：丸い札をやめ、1行の文字にする */
+.sky-facts { gap: 2px 0; margin: 0 0 10px; }
+.sky-facts li, .sky-facts li.award {
+  padding: 0; border: 0; border-radius: 0; background: none;
+  color: var(--sky-pale); font-size: 0.76rem; font-weight: 700;
+}
+.sky-facts li.award { color: var(--amber-bright); }
+.sky-facts li.award { flex-basis: 100%; }
+.sky-facts li:not(.award):not(:last-child)::after { content: "・"; content: "・" / ""; margin: 0 2px; color: rgba(200, 231, 251, 0.6); }
+/* デモ動画：ボタンをやめ、文字のリンクにする */
+.sky-links .button--ghost, .sky-links .button--ghost:hover {
+  min-height: 0; padding: 0; border: 0; background: none; transform: none;
+  color: #ffffff; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 4px;
+}
+.sky-links .button--ghost::before { content: "▶"; content: "▶" / ""; font-size: 0.7em; margin-right: 2px; text-decoration: none; }
+/* 操作の説明文：右端の矢印と自動飛行で分かるので画面には出さない（読み上げには残す） */
+.sky-controls p.sky-desktop-hint, .sky-controls p.sky-touch-hint { display: none !important; }
+.sky-actions { margin-top: 0; }
+@media (any-pointer: coarse) {
+  /* 右端の操作帯：大きな箱をやめ、薄い帯と矢印だけにする */
+  .sky-slider:not([aria-disabled="true"]) {
+    width: 64px;
+    inset: 10% 0 10% auto;
+    background: linear-gradient(90deg, transparent, rgba(7, 30, 58, 0.32));
+    border: 0;
+    border-right: 2px solid rgba(200, 231, 251, 0.45);
+    border-radius: 0;
+  }
+  .sky-slider .sky-slider-label { display: none !important; }
+}
+@media (max-width: 640px) {
+  .sky-facts li, .sky-facts li.award { font-size: 0.7rem; }
+  .sky-gains { gap: 4px; margin-top: 6px; }
+  .sky-gain-btn { min-height: 26px; font-size: 0.72rem; }
+  .sky-actions { gap: 4px; margin-top: 6px; }
+  .sky-actions button { min-height: 28px; padding: 2px 8px; font-size: 0.68rem; }
+  .sky-note { font-size: 0.62rem; line-height: 1.5; color: rgba(200, 231, 251, 0.75); }
+}
+
+/* ===== HUDのボタンを小さな丸いアイコンにする（12/08 2回目） =====
+   文字はJSが書き換えるため残し、font-size:0で隠して読み上げ名として使う */
+.sky-hud { position: relative; }
+.sky-actions { gap: 6px; }
+.sky-actions button, .sky-actions button:hover {
+  width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0;
+  border-radius: 50%; font-size: 0; line-height: 0;
+  display: inline-grid; place-items: center;
+}
+.sky-actions button::before {
+  content: ""; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}
+.sky-actions [data-sky-audio] { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9h4l5-4v14l-5-4H4z' fill='black'/><path d='M17 9l5 6M22 9l-5 6'/></svg>"); }
+.sky-actions [data-sky-audio][aria-pressed="true"] { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 9h4l5-4v14l-5-4H4z' fill='black'/><path d='M16.5 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13'/></svg>"); }
+.sky-actions [data-sky-auto] { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M7 5l12 7-12 7z' fill='black'/></svg>"); }
+.sky-actions [data-sky-auto][aria-pressed="true"] { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M8 5v14M16 5v14' stroke-width='3.2'/></svg>"); }
+.sky-actions [data-sky-tilt] { --icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='7' y='3' width='10' height='18' rx='2' transform='rotate%28-20 12 12%29'/><path d='M3 8a9 9 0 0 1 3-4M21 16a9 9 0 0 1-3 4'/></svg>"); }
+@media (max-width: 820px) {
+  /* 1列のHUD：ボタンを倍率の行の右に置き、1段減らす */
+  .sky-controls { position: absolute; right: 10px; bottom: 8px; }
+  .sky-hud > div:first-child .sky-gains { margin-right: 124px; }
+  .sky-actions { margin-top: 0; flex-wrap: nowrap; }
+  .sky-actions button { width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
+}
+@media (max-width: 640px) {
+  .sky-lead { margin-bottom: 6px; }
+}
+
+/* ===== 12/08 3回目：右端の操作帯を外し、倍率のボタンを小さな点にする ===== */
+/* タッチ端末：右端の帯がページのスクロールを妨げるため出さない。操縦は自動飛行とスマホの傾きで行う */
+@media (any-pointer: coarse) {
+  .sky-slider, .sky-slider:not([aria-disabled="true"]) { display: none !important; }
+}
+/* 倍率：ボタンの列をやめ、5つの点で今の段階だけ示す（押せば切り替わるのはそのまま） */
+.sky-gains, .sky-hud > div:first-child .sky-gains {
+  display: flex; gap: 2px; margin: 4px 0 0; align-items: center;
+}
+.sky-gain-btn, .sky-gain-btn:hover, .sky-gain-btn[aria-current="step"] {
+  position: relative; width: 24px; min-height: 24px; height: 24px; padding: 0;
+  border: 0; background: none; font-size: 0; border-radius: 50%;
+}
+.sky-gain-btn::before {
+  content: ""; position: absolute; inset: 8px; border-radius: 50%;
+  background: rgba(200, 231, 251, 0.35); transition: inset 160ms ease, background 160ms ease;
+}
+.sky-gain-btn:hover::before { background: rgba(255, 255, 255, 0.7); }
+.sky-gain-btn[aria-current="step"]::before { inset: 5px; background: var(--amber); }
+/* 1列のHUD：1行目は式だけ、2行目は左に倍率の点・右にアイコン */
+@media (max-width: 820px) {
+  .sky-hud { padding: 10px 12px; }
+  .sky-controls { bottom: 9px; right: 12px; transform: none; }
+  .sky-hud > div:first-child .sky-gains { min-height: 30px; margin: 6px 118px 0 -5px; }
+}
+@media (max-width: 640px) {
+  .sky-equation { grid-template-columns: auto auto auto auto 1fr; gap: 10px; align-items: end; }
+  .sky-reading > span { white-space: nowrap; font-size: 0.66rem; }
+  .sky-reading b { font-size: 1.12rem; line-height: 1.1; }
+  .sky-pitch b { font-size: 1.12rem; line-height: 1.1; }
+  .sky-pitch > span:last-child { white-space: nowrap; }
+  .sky-pitch-dir { font-size: 0.66rem; margin-left: 5px; vertical-align: baseline; }
+  .sky-operator { font-size: 0.95rem; line-height: 1.1; margin-bottom: 1px; }
+}
+
+/* ===== 12/08 4回目：文字の位置と折り返しを整える ===== */
+/* お知らせ：HUDの上に小さな吹き出しで出し、5秒で消す（文字の上に重ならないように） */
+.sky-hud .sky-status {
+  position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0;
+  padding: 6px 10px; border-radius: 8px; background: rgba(7, 30, 58, 0.9);
+  color: #ffe1b8; font-size: 0.74rem; line-height: 1.5; white-space: normal; text-align: left;
+}
+.sky-hud .sky-status:empty { display: none; }
+/* 式の3つの数字と見出しの高さをそろえる */
+.sky-equation { align-items: end; }
+.sky-reading > span:first-child { line-height: 1.3; }
+/* 機体の傾きは「数字＋機首上げ」を横に並べる。文字の種類が混ざって数字が浮かないよう、flexで下端にそろえる */
+.sky-pitch > span:last-child { display: flex; align-items: flex-end; gap: 5px; white-space: nowrap; }
+.sky-pitch-dir { margin-left: 0; padding-bottom: 2px; line-height: 1.2; }
+.sky-reading.sky-pitch > span:last-child { margin-bottom: 0; font-size: inherit; color: inherit; }
+/* PC：式の間隔を詰め、アイコンは右端へ */
+@media (min-width: 821px) {
+  .sky-equation { grid-template-columns: repeat(5, auto); justify-content: start; gap: 6px 16px; }
+  /* 3つの数字を同じ大きさにして、見出しの高さをそろえる */
+  .sky-pitch b { font-size: clamp(1.1rem, 2.2vw, 1.75rem); line-height: 1.1; }
+  .sky-reading b { line-height: 1.1; }
+  .sky-controls { justify-self: end; }
+}
+.sky-note { text-wrap: balance; }
+.nb { display: inline-block; }
+body { word-break: auto-phrase; }
+p, li, figcaption, .pub-item { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+/* 実績：区切りの「・」が行末に残らないよう、各項目の頭に小さな点を付ける */
+.sky-facts { gap: 3px 14px; }
+.sky-facts li:not(.award):not(:last-child)::after { content: none; }
+.sky-facts li { display: inline-flex; align-items: center; gap: 6px; }
+.sky-facts li::before {
+  content: ""; width: 4px; height: 4px; border-radius: 50%; flex: none;
+  background: currentColor; opacity: 0.7;
+}
+/* デモ動画：▶に下線が付かないようにする */
+.sky-links .button--ghost { gap: 6px; }
+.sky-links .button--ghost::before { display: inline-block; margin: 0; }
+.sky-links .button--ghost, .sky-links .button--ghost:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+/* 論文 */
+.pub-item { margin: 0; }
+.pub-item > * { display: block; }
+.pub-item .award-inline, .pub-item .nb { display: inline-block; }
+.pub-venue { color: var(--muted); }
+.pub-award { margin-top: 2px; color: var(--muted); }
+.pub-link { margin-top: 2px; word-break: break-all; }
+.pub-authors { margin-top: 4px; }
+.pub-authors summary { display: list-item; }
+
+/* ===== 12/08 5回目：角の丸い箱で区切るのをやめ、余白と細い線で区切る ===== */
+.section { padding: clamp(2rem, 4vw, 3rem) 0; }
+.section-title { margin-bottom: 18px; }
+.card { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
+/* 切替：丸いタブをやめ、下線のタブにする */
+.mode-tabs { padding: 0; gap: 18px; border: 0; border-radius: 0; background: none; }
+.mode-tab, .chip-btn {
+  min-height: 32px; padding: 4px 0; border: 0; border-bottom: 2px solid transparent;
+  border-radius: 0; background: none; color: var(--muted);
+}
+.mode-tab[aria-pressed="true"], .chip-btn[aria-pressed="true"], .chip-btn--amber[aria-pressed="true"] {
+  background: none; color: var(--sky-deep); border-color: var(--sky-deep);
+}
+.btn-group { gap: 18px; }
+/* VR画面 */
+.cmp-side-grid { gap: 20px; }
+.cmp-frame, .cmp-frame--hi { background: none; border: 0; border-radius: 0; overflow: visible; }
+.cmp-frame-head { padding: 0 0 8px; background: none; border: 0; }
+.cmp-badge, .cmp-badge--hi { padding: 0; border-radius: 0; background: none; font-size: 0.86rem; }
+.cmp-badge--hi { color: var(--amber-strong); }
+.cmp-flip-stage { border: 0; border-radius: 0; }
+/* 体験とテレビ */
+.media-grid { gap: 28px; }
+.media-card { padding: 0; background: none; border: 0; border-radius: 0; }
+.media-photo, .tv-photo { border: 0; border-radius: 0; }
+.tv-schedule { padding: 2px 0 2px 12px; border: 0; border-left: 3px solid var(--amber); border-radius: 0; background: none; }
+/* 仕組み */
+.fig-grid { gap: 20px; margin-bottom: 28px; }
+.fig-box { padding: 0; background: none; border: 0; border-radius: 0; }
+.fig-box img { background: #ffffff; }
+.two-col { gap: 32px; }
+.info-box, .section--white .info-box { padding: 0; background: none; border: 0; border-radius: 0; }
+.spec-table th { background: none; border-bottom: 2px solid var(--sky-deep); }
+.tech-tags { gap: 0; }
+.tech-tags li { padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-weight: 700; }
+.tech-tags li + li::before { content: "/"; content: "/" / ""; margin: 0 8px; color: var(--line); }
+/* 工夫：箱をやめ、上の細い線だけで3つに分ける */
+.craft-grid { gap: 28px; }
+.craft-card, .craft-card--warm { padding: 12px 0 0; background: none; border: 0; border-top: 2px solid var(--sky-deep); border-radius: 0; }
+.craft-card--warm { border-top-color: var(--amber); }
+/* 論文 */
+.pub-item + .pub-item { margin-top: 16px; padding-top: 16px; }
+/* 最初の画面 */
+.sky-hud { border-radius: 0; border: 0; border-top: 1px solid rgba(200, 231, 251, 0.45); }
+.sky-hud .sky-status { border-radius: 0; }
+.sky-fallback, .sky-fallback img { border-radius: 0; }
+@media (max-width: 640px) {
+  .cmp-side-grid { gap: 22px; }
+  .media-grid, .two-col, .craft-grid { gap: 32px; }
+}
+
+/* 使用技術：区切りの記号が行頭に来ないよう、読点でつなぐ1文にする */
+.tech-tags li + li::before { content: none; }
+.tech-tags li:not(:last-child)::after { content: "、"; content: "、" / ""; }
+.tech-tags::before { content: "使用技術："; content: "使用技術：" / ""; color: var(--muted); font-weight: 700; }
+.tech-tags { display: block; }
+.tech-tags li { display: inline; }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main-content">本文へ移動</a>
 
-<header class="sky-hero">
-  <div class="sky-backdrop" aria-hidden="true">
-    <div class="sky-world">
-      <svg viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice">
-        <defs>
-          <radialGradient id="sky-sun" cx="76%" cy="22%" r="36%">
-            <stop offset="0%" stop-color="#fff5de" stop-opacity="0.45" />
-            <stop offset="45%" stop-color="#d7ecfa" stop-opacity="0.14" />
-            <stop offset="100%" stop-color="#1e6fa8" stop-opacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="1440" height="820" fill="url(#sky-sun)" />
-        <g class="ladder" stroke="#d7ecfa" stroke-opacity="0.22" stroke-width="1.2">
-          <line x1="80" y1="430" x2="1360" y2="430" stroke-dasharray="6 10" />
-          <line x1="680" y1="350" x2="760" y2="350" />
-          <line x1="695" y1="270" x2="745" y2="270" />
-          <line x1="695" y1="510" x2="745" y2="510" />
-        </g>
-        <path d="M-60 660 Q220 590 480 640 T1060 615 T1520 650 L1520 840 L-60 840 Z" fill="#d7ecfa" fill-opacity="0.22" />
-        <path d="M-60 725 Q300 660 640 715 T1240 680 T1520 710 L1520 840 L-60 840 Z" fill="#ffffff" fill-opacity="0.26" />
-        <path class="contrail" pathLength="100" d="M-40 330 Q300 285 662 162" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="2" stroke-linecap="round" />
-        <g class="sky-glider">
-          <g transform="translate(712, 146) rotate(-20) scale(.86)">
-            <path d="M-54 8 L8 -8 L64 -2 L6 12 Z" fill="#ffffff" />
-            <path d="M-24 -2 L-44 -20 L-32 2 Z" fill="#d7ecfa" />
-            <circle cx="62" cy="-2" r="3.2" fill="#e88b28" />
-          </g>
-        </g>
-      </svg>
-    </div>
-  </div>
+<header class="sky-scene" data-sky-scene aria-labelledby="page-title">
+  <canvas class="sky-canvas" data-sky-canvas aria-hidden="true"></canvas>
+  <div class="sky-shade" aria-hidden="true"></div>
 
-  <div class="container hero-content">
-    <div class="hero-copy rise">
-      <p class="hero-kicker">チーム制作のVR作品</p>
-      <h1>SKY HIGH!!!</h1>
-      <p class="hero-en">A VR Flight Experience Using Tilt Illusion in a Prone Posture</p>
-      <p class="hero-lead">うつ伏せでバランスボードに乗り、体を前後に傾けてグライダーを操るVR作品です。現実のボードは前後約4度しか傾きませんが、VRの中では機体が最大80度まで大きく傾きます。</p>
-      <ul class="hero-facts" aria-label="主な実績">
-        <li class="award">HIシンポジウム2026 優秀プレゼンテーション賞</li>
-        <li>VRの国際会議でデモ発表</li>
-        <li>2つの展示で100人以上が体験</li>
-        <li>NHK Eテレ「どえらい大学。」で紹介予定</li>
-      </ul>
-      <div class="hero-cta">
-        <a class="button" href="#compare">1倍と10倍のVR画面を比べる</a>
-        <a class="button button--sky" href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials" target="_blank" rel="noopener noreferrer">デモ動画を見る（ACM論文ページ）</a>
+  <div class="container sky-interface">
+    <div class="sky-top">
+      <div class="sky-copy">
+        <h1 id="page-title">SKY HIGH!!!</h1>
+        <p class="sky-lead">うつ伏せでボードに乗り、体の傾きで空を飛ぶチーム制作のVR作品です。ボードの約4度の傾きが、VRでは最大80度になります。</p>
+        <ul class="sky-facts" aria-label="主な実績">
+          <li class="award">HIシンポジウム2026 優秀プレゼンテーション賞</li>
+          <li>ACM VRST 2026 デモ発表</li>
+          <li>展示で100人以上が体験</li>
+          <li>NHK Eテレで紹介予定</li>
+        </ul>
+        <div class="sky-links">
+          <a class="button button--ghost" href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials" target="_blank" rel="noopener noreferrer">デモ動画（ACM論文ページ）</a>
+        </div>
+      </div>
+
+      <div class="sky-fallback" id="heroFallback">
+        <img src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けて2本のハンドルを握る体験者">
+        <div class="sky-fallback-foot">
+          <p class="sky-fallback-cap" data-sky-fallback-msg>直径1.8 mの円形ボードにうつ伏せで乗ります（お使いの環境ではWebGL 2に対応していないため、実機の写真を表示しています）。</p>
+          <button class="sky-retry-btn" type="button" data-sky-retry hidden>3Dを再読み込み</button>
+        </div>
       </div>
     </div>
 
-    <div class="cockpit rise rise--late">
-      <div class="cockpit-head">
-        <span class="cockpit-title">ボードに乗って体験する様子</span>
-        <span class="cockpit-metric">ボード 約4° → VR <b>80°</b></span>
-      </div>
-      <img class="cockpit-photo" src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けて2本のハンドルを握る体験者">
-      <div class="cockpit-foot">
-        <span>直径1.8 mの円形ボードにうつ伏せで乗ります。</span>
-        <a class="cockpit-jump" href="#instrument">角度計を試す ↓</a>
+    <div class="sky-flight-area">
+      <div class="sky-slider" data-sky-slider role="slider" tabindex="-1" aria-disabled="true"
+        aria-label="ボードの傾き操作" aria-orientation="vertical" aria-valuemin="-4" aria-valuemax="4" aria-valuenow="0"
+        aria-describedby="sky-desktop-hint sky-touch-hint">
+        <span aria-hidden="true">⌃</span>
+        <span class="sky-slider-label" aria-hidden="true">傾ける</span>
+        <span aria-hidden="true">⌄</span>
       </div>
     </div>
-  </div>
 
-  <div class="cloud-edge" aria-hidden="true">
-    <svg viewBox="0 0 1440 90" preserveAspectRatio="none"><path d="M0 44 Q180 4 410 38 T880 34 T1240 24 Q1350 18 1440 40 L1440 90 L0 90 Z" fill="#f5f9fc" /></svg>
+    <div class="sky-instruments">
+      <div class="sky-hud">
+        <div>
+          <div class="sky-equation">
+            <span class="sky-reading"><span>ボードの傾き</span><b data-sky-input>+0.0°</b></span>
+            <span class="sky-operator">×</span>
+            <span class="sky-reading sky-multiplier"><span>倍率</span><b data-sky-gain>1</b></span>
+            <span class="sky-operator">＝</span>
+            <span class="sky-reading sky-pitch"><span>機体の傾き</span><span><b data-sky-pitch>+0°</b><span class="sky-pitch-dir" data-sky-dir>水平</span></span></span>
+          </div>
+          <ol class="sky-gains" aria-label="倍率の段階（押して切り替えられます）">
+            <li><button class="sky-gain-btn" type="button" data-sky-step="0" aria-current="step">×1</button></li>
+            <li><button class="sky-gain-btn" type="button" data-sky-step="1">×5</button></li>
+            <li><button class="sky-gain-btn" type="button" data-sky-step="2">×10</button></li>
+            <li><button class="sky-gain-btn" type="button" data-sky-step="3">×15</button></li>
+            <li><button class="sky-gain-btn" type="button" data-sky-step="4">×20</button></li>
+          </ol>
+          <span class="sr-only" role="status" data-sky-announcement></span>
+        </div>
+
+        <div class="sky-controls">
+          <p id="sky-desktop-hint" class="sky-desktop-hint">リングを通ると倍率が上がります。マウスの上下や↑↓キーで傾けられます。</p>
+          <p id="sky-touch-hint" class="sky-touch-hint">自動で飛びます。スマホを傾けて操縦することもできます。</p>
+          <div class="sky-actions">
+            <button type="button" data-sky-audio aria-pressed="false" title="音" disabled>音：オフ</button>
+            <button type="button" data-sky-auto aria-pressed="true" title="自動飛行">自動飛行：オン</button>
+            <button type="button" data-sky-tilt aria-pressed="false" title="スマホを傾けて操縦" hidden>スマホを傾けて操縦</button>
+          </div>
+        </div>
+        <p class="sky-status" role="status" data-sky-status></p>
+      </div>
+
+      <p class="sky-note">Web用に簡単に再現した画面です。実際の作品はUnityで作り、<span class="nb">Meta Quest 3</span>で動かしています。</p>
+    </div>
   </div>
 </header>
 
 <nav class="site-nav" aria-label="ページ内の目次">
   <div class="container site-nav-inner">
-    <a href="#compare">画面を比べる</a>
-    <a href="#instrument">角度計を試す</a>
-    <a href="#tv">テレビ紹介</a>
-    <a href="#story">開発の工夫と歩み</a>
-    <a href="#system">仕組みと装置</a>
-    <a href="#pub">論文・受賞・課題</a>
+    <a href="#compare">VR画面</a>
+    <a href="#media">体験とテレビ</a>
+    <a href="#system">仕組み</a>
+    <a href="#story">工夫</a>
+    <a href="#pub">論文</a>
   </div>
 </nav>
 
 <main id="main-content">
 
-<!-- 1. 本物の実機VR画面を並べて・切り替えて比べる -->
+<!-- 1. 実機VR画面の比較（角度計は冒頭の3DのHUDにまとめた） -->
 <section class="section" id="compare">
   <div class="container">
-    <p class="eyebrow">VR画面の比較</p>
-    <h2 class="section-title">同じ4度の傾きでも、VRの見え方はここまで変わります</h2>
-    <p class="section-lead">ボードの傾きは同じ4度でも、1倍と10倍で見え方が大きく変わります。2枚を並べて見比べたり、同じ位置で切り替えて視点の変化を確かめたりできます。</p>
+    <h2 class="section-title">同じ4度の傾きでも、<span class="nb">VRの見え方は</span><span class="nb">大きく変わります</span></h2>
 
-    <div class="interactive-card">
+    <div class="card">
       <div class="interactive-bar">
         <div class="mode-tabs" id="cmpModeTabs" role="group" aria-label="比較の表示方法">
           <button class="mode-tab" type="button" data-mode="side" aria-pressed="true">2枚を並べて見る</button>
           <button class="mode-tab" type="button" data-mode="flip" aria-pressed="false">同じ位置で切り替える</button>
         </div>
-        <div class="cmp-readout">
-          <span>天板の傾き 4.0°</span>
-          <span>1倍 → 4°</span>
-          <span class="hi">10倍 → <b>40°</b></span>
-        </div>
+        <span class="cmp-credit-inline">VRST 2026論文の画面（CC BY 4.0）</span>
       </div>
 
       <div class="cmp-side-grid" id="cmpPanelSide">
@@ -1061,7 +1200,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
             <span class="cmp-frame-metric">ボード 4° → VR 4°</span>
           </div>
           <img src="img/fig1c_g1.jpg" alt="天板4度・倍率1倍で誇張なしのVR実機画面">
-          <figcaption>正面の空と高層ビルが広く見えます。</figcaption>
         </figure>
         <figure class="cmp-frame cmp-frame--hi">
           <div class="cmp-frame-head">
@@ -1069,7 +1207,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
             <span class="cmp-frame-metric">ボード 4° → VR <strong>40°</strong></span>
           </div>
           <img src="img/fig1c_g10.jpg" alt="天板4度・倍率10倍で機体が40度傾いたVR実機画面">
-          <figcaption>同じ4度の傾きでも、真下の道路を見下ろす視点に変わります。</figcaption>
         </figure>
       </div>
 
@@ -1083,395 +1220,137 @@ button, a { -webkit-tap-highlight-color: transparent; }
             <button class="chip-btn" type="button" data-gain="1" aria-pressed="false">1倍（4°・誇張なし）</button>
             <button class="chip-btn chip-btn--amber" type="button" data-gain="10" aria-pressed="true">10倍（40°・誇張あり）</button>
           </div>
-          <span class="cmp-flip-hint">画面をクリックすると1倍と10倍が入れ替わります。</span>
         </div>
-        <p class="cmp-flip-caption" id="cmpFlipCaption" aria-live="polite">表示中：10倍（VRの傾き40度） — 同じ4度の傾きでも、真下の道路を見下ろす視点に変わります。</p>
+        <p class="cmp-flip-caption" id="cmpFlipCaption" aria-live="polite">表示中：10倍（VRの傾き40度）</p>
       </div>
 
-      <div class="cmp-meta-row">
-        <span>画像はVRST 2026論文に掲載された実機画面です（CC BY 4.0）。</span>
-      </div>
-
-      <p class="disclosure-note">この画面の切替表示は、違いを伝えやすくするために生成AIでコードを作成し、人が仕様と動作を確認しました。実際のVR作品は、チームがUnityで開発し、Meta Quest 3で動かしています。</p>
     </div>
   </div>
 </section>
 
-<!-- 2. 5区間の角度計を動かして試す -->
-<section class="section section--white" id="instrument">
-  <span id="gain"></span>
+<!-- 2. 実機のボード写真とテレビ紹介 -->
+<section class="section section--white" id="media">
   <div class="container">
-    <p class="eyebrow">倍率の変化</p>
-    <h2 class="section-title">1回の飛行で倍率が1倍から20倍へ上がります</h2>
-    <p class="section-lead">倍率を選び、つまみでボードの傾きを変えると、現実のボードとVR内の機体の角度差を角度計で確かめられます。</p>
+    <h2 class="section-title">体験の様子とテレビ紹介</h2>
 
-    <div class="gauge-panel" data-pitch-gauge>
-      <div class="gauge-dial-wrap">
-        <svg class="gauge-svg" id="gaugeSvg" viewBox="-8 0 336 324" role="img" aria-label="現実のボードの傾きとVR内の機体の傾きを比べる角度計">
-          <defs>
-            <clipPath id="dialClip"><circle cx="160" cy="162" r="122" /></clipPath>
-            <linearGradient id="skyDial" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#0b2d4d" />
-              <stop offset="100%" stop-color="#2c84c2" />
-            </linearGradient>
-            <linearGradient id="groundDial" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#17344d" />
-              <stop offset="100%" stop-color="#081a2c" />
-            </linearGradient>
-          </defs>
-          <!-- Outer ring -->
-          <circle cx="160" cy="162" r="142" fill="rgba(255,255,255,0.04)" stroke="rgba(215,236,250,0.28)" stroke-width="1.5" />
-          <!-- Dial ticks -->
-          <g stroke="rgba(215,236,250,0.45)" stroke-width="1.5">
-            <line x1="160" y1="22" x2="160" y2="32" />
-            <line x1="160" y1="292" x2="160" y2="302" />
-            <line x1="20" y1="162" x2="30" y2="162" />
-            <line x1="290" y1="162" x2="300" y2="162" />
-          </g>
-          <text x="160" y="14" fill="#d7ecfa" font-family="M PLUS 1p, Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">機首上げ -80°</text>
-          <text x="160" y="318" fill="#d7ecfa" font-family="M PLUS 1p, Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">機首下げ +80°</text>
-          <text x="5" y="166" fill="#d7ecfa" font-family="Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">0°</text>
-          <text x="315" y="166" fill="#d7ecfa" font-family="Outfit, sans-serif" font-size="11" font-weight="700" text-anchor="middle">0°</text>
+    <div class="media-grid">
+      <article class="media-card">
+        <h3><span class="nb">直径1.8 mの円形ボードに</span><span class="nb">うつ伏せで乗ります</span></h3>
+        <img class="media-photo" src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けて2本のハンドルを握る体験者">
+        <p>2本のハンドルを握り、重心を前後に移して操縦します。</p>
+      </article>
 
-          <!-- Artificial horizon moving with VR pitch -->
-          <g clip-path="url(#dialClip)">
-            <g id="horizonGroup">
-              <rect x="0" y="-138" width="320" height="300" fill="url(#skyDial)" />
-              <rect x="0" y="162" width="320" height="300" fill="url(#groundDial)" />
-              <line x1="20" y1="162" x2="300" y2="162" stroke="#ffffff" stroke-opacity="0.7" stroke-width="1.8" />
-              <g stroke="rgba(215,236,250,0.4)" stroke-width="1.2">
-                <line x1="115" y1="122" x2="205" y2="122" />
-                <line x1="130" y1="82" x2="190" y2="82" />
-                <line x1="115" y1="202" x2="205" y2="202" />
-                <line x1="130" y1="242" x2="190" y2="242" />
-              </g>
-            </g>
-          </g>
-
-          <!-- Inner border -->
-          <circle cx="160" cy="162" r="122" fill="none" stroke="rgba(215,236,250,0.5)" stroke-width="2" />
-          <!-- Horizontal reference dashed -->
-          <line x1="48" y1="162" x2="272" y2="162" stroke="rgba(255,255,255,0.22)" stroke-dasharray="4 6" stroke-width="1.2" />
-
-          <!-- Real board tilt bar (max +-4 deg) -->
-          <g id="realBar" transform="rotate(0 160 162)">
-            <line x1="66" y1="162" x2="254" y2="162" stroke="#8fd3ff" stroke-width="4" stroke-linecap="round" />
-            <circle cx="254" cy="162" r="4.5" fill="#8fd3ff" />
-          </g>
-
-          <!-- Exaggerated VR pitch bar (up to +-80 deg) -->
-          <g id="vrBar" transform="rotate(0 160 162)">
-            <line x1="56" y1="162" x2="264" y2="162" stroke="#e88b28" stroke-width="5" stroke-linecap="round" />
-            <polygon points="274,162 258,154 258,170" fill="#e88b28" />
-          </g>
-
-          <!-- Center pivot -->
-          <circle cx="160" cy="162" r="8" fill="#0b2d4d" stroke="#ffffff" stroke-width="2.5" />
-        </svg>
-
-        <div class="gauge-legend">
-          <span class="legend-item"><span class="legend-swatch legend-swatch--real"></span>現実のボード（最大4°）</span>
-          <span class="legend-item"><span class="legend-swatch legend-swatch--vr"></span>VRの機体（最大80°）</span>
-        </div>
-      </div>
-
-      <div>
-        <div class="gauge-readouts">
-          <div class="readout-box">
-            <span class="readout-label">ボードの傾き</span>
-            <span class="readout-num" id="outThetaP">+2.5°</span>
-          </div>
-          <div class="readout-box">
-            <span class="readout-label">倍率</span>
-            <span class="readout-num" id="outGain">×10</span>
-          </div>
-          <div class="readout-box readout-box--accent">
-            <span class="readout-label">VRの機体の傾き</span>
-            <span class="readout-num" id="outThetaV">+25.0°</span>
-          </div>
-        </div>
-
-        <div class="gain-buttons" id="gainBtns" role="group" aria-label="倍率の選択">
-          <button class="gain-btn" type="button" data-gain="1" aria-pressed="false">×1</button>
-          <button class="gain-btn" type="button" data-gain="5" aria-pressed="false">×5</button>
-          <button class="gain-btn" type="button" data-gain="10" aria-pressed="true">×10</button>
-          <button class="gain-btn" type="button" data-gain="15" aria-pressed="false">×15</button>
-          <button class="gain-btn" type="button" data-gain="20" aria-pressed="false">×20</button>
-        </div>
-
-        <div class="slider-card">
-          <div class="slider-head">
-            <label for="tiltRange">つまみでボードの傾きを変える</label>
-            <div class="slider-actions">
-              <button class="mini-btn" type="button" id="autoSwingBtn" aria-pressed="false">自動で動かす</button>
-              <button class="mini-btn" type="button" id="tiltSensorBtn" hidden aria-pressed="false">スマホを傾ける</button>
-            </div>
-          </div>
-          <input class="tilt-range" id="tiltRange" type="range" min="-4" max="4" step="0.1" value="2.5" aria-valuetext="前に体重をかける +2.5度（機首下げ）">
-          <div class="slider-scale">
-            <span>後ろに体重をかける -4°（機首上げ）</span>
-            <span>水平 0°</span>
-            <span>前に体重をかける +4°（機首下げ）</span>
-          </div>
-        </div>
-
-        <p class="stage-desc" id="stageDesc"><strong>区間3（10倍）：</strong>ボードを4度傾けると、VR内の機体は40度傾きます。同じ操作でも画面の傾きがはっきり大きくなります。</p>
-        <p class="gauge-status" id="gaugeStatus" role="status"></p>
-      </div>
+      <article class="media-card" id="tv">
+        <h3><span class="nb">NHK Eテレ「どえらい大学。」で</span><span class="nb">紹介されます</span></h3>
+        <img class="tv-photo" src="img/nhk_doerai_pr.png" alt="NHK Eテレ「どえらい大学。」の広報用画像。バランスボードにうつ伏せで乗りVRゴーグルで体験する様子、右上のモニターに映るVR内の街コース、「学生の挑戦だらけのH棟に潜入！」の文字が写っています。">
+        <p>2026年11月のGLOBAL WEEK 2026で取材を受けました。</p>
+        <div class="tv-schedule"><strong>放送予定：</strong><span class="nb">2026年12月12日（土）</span><span class="nb">20:30〜21:00</span><span class="nb">（NHK Eテレ）</span></div>
+      </article>
     </div>
-
-    <div class="formula-strip">
-      <div class="formula-math">θ<sub>v</sub> = G · θ<sub>p</sub></div>
-      <p class="formula-explain">コースに等間隔で置いた4つのチェックポイントで全体を5区間に分けています。チェックポイントを通るたびに倍率Gが1倍、5倍、10倍、15倍、20倍と上がります。</p>
-    </div>
-
-    <p class="disclosure-note">この角度計のコードも仕組みを伝えるために生成AIで作成し、人が仕様と動作を確認しました。デモ段階のため、実際にどれほど傾きが大きく感じられるかはまだ実験で測っていません。</p>
   </div>
 </section>
 
-<!-- 3. テレビ紹介 -->
-<section class="section" id="tv">
+<!-- 3. 仕組み・バランスボード・VRアプリ -->
+<section class="section" id="system">
   <div class="container">
-    <p class="eyebrow eyebrow--warm">テレビ紹介</p>
-    <h2 class="section-title">NHK Eテレ「どえらい大学。」で紹介されます</h2>
-    <p class="section-lead">2026年11月の体験展示でNHKの取材を受けました。VRで空を飛ぶ様子が番組で紹介される予定です。</p>
+    <h2 class="section-title">仕組みと装置</h2>
 
-    <div class="tv-grid">
-      <img class="tv-photo" src="img/nhk_doerai_pr.png" alt="NHK Eテレ「どえらい大学。」の広報用画像。バランスボードにうつ伏せで乗りVRゴーグルで体験する様子、右上のモニターに映るVR内の街コース、「学生の挑戦だらけのH棟に潜入！」の文字が写っています。">
-      <div class="tv-info">
-        <p>会場となったRITSUMEIKAN GLOBAL WEEK 2026で、バランスボードに乗ってVRで空を飛ぶ様子を撮影していただきました。</p>
-        <p>広報用の画像には、ボードの上でハンドルを握る体験者と、右上のモニターに映る高層ビル街のコースが写っています。</p>
-        <div class="tv-schedule">
-          <strong>放送予定：</strong>2026年12月12日（土）20:30〜21:00（NHK Eテレ）
-        </div>
-        <p class="tv-credit">番組制作側から広報・ホームページ利用可として提供されたNHKロゴ入りの画像を、加工せずそのまま掲載しています。</p>
+    <div class="fig-grid">
+      <figure class="fig-box">
+        <img src="img/fig1a.jpg" alt="現実では体が小さく傾き、VR内では機体が大きく傾く概念図">
+        <figcaption>ボードの小さな傾きに倍率を掛け、VRでは大きな傾きとして見せます。</figcaption>
+      </figure>
+      <figure class="fig-box">
+        <img src="img/fig2.jpg" alt="ボードの傾きをセンサーで測り、PCに送ってVRの機体の傾きに反映する構成図">
+        <figcaption>センサーで測った傾きを毎秒約100回PCへ送ります。Unityアプリが倍率を掛けて、Meta Quest 3に映します。</figcaption>
+      </figure>
+    </div>
+
+    <div class="two-col">
+      <div class="info-box">
+        <h3>小さな傾きで、<span class="nb">大きく傾いた感覚を</span></h3>
+        <p>急な角度をそのまま再現するには、ふつうはモーターで動く台が要ります。本作品では、体の傾きが実際より大きく感じられる「傾斜錯覚」を利用しました。</p>
+        <p>VRでは山・峡谷・街の3場面を約3分で飛びます。</p>
+        <ul class="tech-tags" aria-label="主な使用技術">
+          <li>Unity 2022.3</li>
+          <li>C#</li>
+          <li>Meta Quest 3</li>
+          <li>IMU（BNO086）</li>
+          <li>Arduino Nano ESP32</li>
+          <li>WebSocket</li>
+        </ul>
+      </div>
+
+      <div class="info-box" id="board">
+        <h3>前後にだけ傾く<span class="nb">バランスボード</span></h3>
+        <table class="spec-table">
+          <thead><tr><th>部品</th><th>仕様</th></tr></thead>
+          <tbody>
+            <tr><td>天板・補強板</td><td><span class="nb">直径1800 mm</span>・<span class="nb">厚さ30 mm</span>の円形バーチ合板と、下側の八角形補強板（<span class="nb">幅1300 mm</span>・<span class="nb">厚さ24 mm</span>）です。</td></tr>
+            <tr><td>支点</td><td>半球状のバランストレーナー（BOSU Pro NexGen、<span class="nb">直径650 mm</span>）です。</td></tr>
+            <tr><td>センサー</td><td>SparkFun VR IMU Breakout（BNO086）とArduino Nano ESP32です。</td></tr>
+          </tbody>
+        </table>
+        <p>左右の傾きはブロックとクッションで止め、前後も約4度に抑えました。</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 4. 開発の工夫とこれまでの歩み -->
+<!-- 4. 開発の工夫（3枚） -->
 <section class="section section--white" id="story">
-  <span id="history"></span>
   <div class="container">
-    <p class="eyebrow">開発と展示</p>
-    <h2 class="section-title">開発の工夫とこれまでの歩み</h2>
-    <p class="section-lead">大学3年次の研究室の研修から始まり、学生や先生、展示の来場者に体験してもらいながら改善を重ねました。</p>
+    <h2 class="section-title">開発の工夫</h2>
 
     <div class="craft-grid">
       <article class="craft-card">
-        <span class="craft-label">経緯</span>
-        <h3>最初はパルクールを作る予定でした</h3>
-        <p>チーム制作の途中でVRグライダーへ方針を変え、バランスボードで飛ぶ現在の形になりました。</p>
-      </article>
-      <article class="craft-card">
-        <span class="craft-label">装置づくり</span>
-        <h3>電動の台を使わず、ボードを手作りしました</h3>
-        <p>大きく動く電動の台は高価で、安全面の負担も増えます。円形の合板とバランストレーナー、発泡ポリスチレンのブロックを組み合わせ、前後約4度だけ傾くボードを自作しました。</p>
+        <h3>パルクール案から転換し、<span class="nb">ボードを手作りしました</span></h3>
+        <p>大学3年次の研究室の研修で始めたチーム制作です。途中でVRグライダーへ方針を変え、前後にだけ傾くボードを自作しました。</p>
       </article>
       <article class="craft-card craft-card--warm">
-        <span class="craft-label">軽量化</span>
-        <h3>街の映像が滑らかに動くよう、建物の影を減らしました</h3>
-        <p>高層ビル街のデータは当初非常に重く、映像がカクついて酔いやすい状態でした。不要な建物を削り、街の建物の影をオフにして動きを軽くしました。見えない建物を省く軽量化（Occlusion Culling）も試しましたが、表示が崩れたため採用を見送りました。</p>
+        <h3>体験者の感想から、<span class="nb">酔いやすい矢印を外しました</span></h3>
+        <p>次のリングを示す矢印は、酔いやすいという感想を受けて外しました。街の建物と影も減らし、動きを軽くしています。</p>
       </article>
       <article class="craft-card">
-        <span class="craft-label">酔い対策</span>
-        <h3>酔いやすいという感想があり、ガイド矢印を外しました</h3>
-        <p>進む方向が分かるように次のリングを示す矢印を作り、表示の切り替えまで試しました。体験した人から酔いやすいという感想があったため外し、逆走警告の表示と音だけを残しました。</p>
-      </article>
-      <article class="craft-card">
-        <span class="craft-label">体験の工夫</span>
-        <h3>風と音、ゴール演出、姿勢表示を調整しました</h3>
-        <p>速度に合わせてサーキュレーターの風量と風切り音を変え、速さを体でも感じられるようにしました。ゴール後はその場で急停止させず、通り抜けてから画面を暗転させる演出にしています。画面右上の姿勢表示も見やすく整えました。</p>
-      </article>
-      <article class="craft-card">
-        <span class="craft-label">展示対応</span>
-        <h3>子ども向けモードと、すぐ開始画面に戻せる仕組みを入れました</h3>
-        <p>展示では、子ども向けに左右の動きを抑えたコースと事前練習を用意しました。来場者が並んでも滞りなく案内できるよう、スタッフがキーボード操作ですぐ開始画面へ戻せる仕組みも入れています。</p>
+        <h3>展示で100人以上に<span class="nb">体験してもらいました</span></h3>
+        <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>と<a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">GLOBAL WEEK 2026</a>で展示しました。速度に合わせた風と音を加え、子ども向けのコースも用意しました。</p>
       </article>
     </div>
 
-    <p class="disclosure-note">ここには学内展示用の工夫も含めています。学会発表用では研究テーマの傾斜錯覚に絞るため、操作を前後だけの構成にしました。次の「仕組みと装置」は学会発表用の内容です。</p>
-
-    <h3 class="sub-heading">受賞・発表とこれまでの歩み</h3>
-    <div class="recognition-grid">
-      <ul class="rec-list" aria-label="受賞・発表・展示の実績">
-        <li>
-          <span class="rec-tag rec-tag--award">受賞</span>
-          <div>
-            <strong>ヒューマンインタフェースシンポジウム2026 優秀プレゼンテーション賞</strong>
-            <p>チームの発表が審査員の選考で受賞しました。受賞者一覧には著者9名全員の名前が掲載されています。</p>
-          </div>
-        </li>
-        <li>
-          <span class="rec-tag">国際会議</span>
-          <div>
-            <strong>ACM VRST 2026でデモを発表しました</strong>
-            <p>2026年11月17日、東北大学で開かれたVRST 2026にデモ出展しました。論文はACM Digital Libraryに掲載されています。</p>
-          </div>
-        </li>
-        <li>
-          <span class="rec-tag">展示</span>
-          <div>
-            <strong>2つの展示で、合わせて100人以上が体験しました</strong>
-            <p>5月のいばらき×立命館DAY2026と、11月のRITSUMEIKAN GLOBAL WEEK 2026で一般向けに展示しました。</p>
-          </div>
-        </li>
-        <li>
-          <span class="rec-tag">テレビ</span>
-          <div>
-            <strong>NHK Eテレ「どえらい大学。」で紹介予定です</strong>
-            <p>2026年12月12日（土）20:30〜21:00に放送されます。</p>
-          </div>
-        </li>
-      </ul>
-
-      <ol class="timeline" aria-label="制作と発表の年表">
-        <li>
-          <time>2026年2月ごろ</time>
-          <p>大学3年次の研究室の研修としてチーム制作を始めました。</p>
-        </li>
-        <li>
-          <time>2026年5月17日</time>
-          <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>（立命館大学 大阪いばらきキャンパス）に出展しました。</p>
-        </li>
-        <li>
-          <time>2026年9月</time>
-          <p>ヒューマンインタフェースシンポジウム2026（岡山大学）で発表し、チームの発表が優秀プレゼンテーション賞に選ばれました。</p>
-        </li>
-        <li>
-          <time>2026年11月</time>
-          <p><a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">RITSUMEIKAN GLOBAL WEEK 2026</a>（大阪いばらきキャンパス）で体験展示を開き、NHKの取材を受けました。</p>
-        </li>
-        <li>
-          <time>2026年11月17日</time>
-          <p>ACM VRST 2026（東北大学、仙台）でデモを発表しました。</p>
-        </li>
-        <li>
-          <time>2026年12月12日</time>
-          <p>NHK Eテレ「どえらい大学。」で放送される予定です。</p>
-        </li>
-      </ol>
-    </div>
   </div>
 </section>
 
-<!-- 5. 仕組み・入力装置・VRアプリ -->
-<section class="section" id="system">
-  <span id="idea"></span>
+<!-- 5. 論文・受賞・今後の課題 -->
+<section class="section" id="pub">
   <div class="container">
-    <p class="eyebrow">技術と仕組み</p>
-    <h2 class="section-title">仕組みと入力装置</h2>
-    <p class="section-lead">ボードの小さな傾きで、VRの機体を大きく傾ける仕組みです。</p>
-
-    <figure class="fig-box">
-      <img src="img/fig1a.jpg" alt="現実では体が小さく傾き、VR内では機体が大きく傾く概念図">
-      <figcaption>体の小さな傾き θp（前後約4度）を、VRの中では機体の大きな傾き θv = G・θp（最大80度）として見せます。</figcaption>
-    </figure>
+    <h2 class="section-title">論文と今後の課題</h2>
 
     <div class="two-col">
       <div class="info-box">
-        <h4>これまでの方法</h4>
-        <p>代表的な装置のBirdlyでは、体験者が手の動きで操縦し、機体の姿勢が台の前後・左右の傾きとして体へ伝わります。急な角度をそのまま再現するには、通常はモーターで動く台が必要になります。そのぶん安全面の管理が難しくなり、装置も複雑で高価になりがちです。</p>
+        <h3>論文・受賞</h3>
+        <p>いずれもチームでの発表であり、私は著者9名の1人です。</p>
+        <div class="pub-item">
+          <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
+          <span class="pub-venue">ACM VRST 2026 Demo（2026年11月、仙台）</span>
+          <a class="pub-link" href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">doi.org/10.1145/3822517.3849972</a>
+          <details class="pub-authors"><summary>著者9名</summary>Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura</details>
+        </div>
+        <div class="pub-item">
+          <strong>SKY HIGH!!!：<span class="nb">腹臥位における</span><span class="nb">傾斜錯覚を利用した</span><span class="nb">VR飛行体験</span></strong>
+          <span class="pub-venue">ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）</span>
+          <span class="pub-award"><span class="award-inline">優秀プレゼンテーション賞</span>（審査員による選考、<a href="https://jp.his.gr.jp/symposium/award2026/" target="_blank" rel="noopener noreferrer">受賞者一覧</a>）</span>
+          <details class="pub-authors"><summary>著者9名</summary>新美 秀人, 花光 天朗, 中野 剛, 吉田 悠誠, 渡部 綾一, 森田 磨里絵, 橋口 哲志, 柴田 史久, 木村 朝子</details>
+        </div>
       </div>
+
       <div class="info-box">
-        <h4>この作品の方法</h4>
-        <p>体の傾きは前後約4度と小さいまま、VRの中の機体の傾きだけを大きく見せます。視覚と同期した体の傾きが実際より大きく感じられる現象、傾斜錯覚（illusory self-tilt）を利用する狙いです。</p>
+        <h3>今後の課題</h3>
+        <ul class="bullet-list">
+          <li>今の倍率は、機体の傾きと速度の両方を変えます。速度の影響を切り分けて、倍率が傾きの感じ方やVR酔いにどう効くかを調べることが今後の課題です。</li>
+          <li>傾斜錯覚がどの程度起きるかは、まだ実験で測っていません。</li>
+        </ul>
       </div>
     </div>
-    <p class="disclosure-note">この現象をうつ伏せ姿勢で、しかも自分で傾きを作る飛行体験に使う研究は、まだ十分には進んでいません。うつ伏せを選んだ理由は、重心の前後移動が機首の上げ下げにそのまま対応するためです。</p>
-
-    <h3 class="sub-heading">システム全体の流れ</h3>
-    <figure class="fig-box">
-      <img src="img/fig2.jpg" alt="ボードの傾きをセンサーで測り、PCに送ってVRの機体の傾きに反映する構成図">
-      <figcaption>左がバランスボード装置、右がVRアプリです。両者はWebSocketでつながっています。</figcaption>
-    </figure>
-    <ol class="step-list">
-      <li>体験者が重心を前後に動かすと、ボードの天板が傾きます。</li>
-      <li>天板の姿勢センサーが傾きを測り、その値をマイコンが毎秒約100回PCへ送ります。</li>
-      <li>PCのUnityアプリは、受け取った傾きに倍率を掛けて機体の上下の傾きを計算する仕組みです。</li>
-      <li>その角度を機体に反映し、ケーブルでつないだMeta Quest 3に映します。</li>
-    </ol>
-
-    <h3 class="sub-heading" id="board">前後にだけ傾くバランスボード</h3>
-    <table class="spec-table">
-      <thead>
-        <tr><th>部品</th><th>内容</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>天板</td><td>直径1800 mm・厚さ30 mmの円形バーチ合板です。うつ伏せで乗り、2本のハンドルを握ります。</td></tr>
-        <tr><td>補強板</td><td>八角形の板（幅1300 mm、厚さ24 mm）を天板の下に固定しています。</td></tr>
-        <tr><td>支点</td><td>半球状のバランストレーナー（BOSU Pro NexGen、直径650 mm）を使っています。</td></tr>
-        <tr><td>センサー</td><td>姿勢センサー（SparkFun VR IMU Breakout・BNO086）とArduino Nano ESP32を組み合わせています。</td></tr>
-      </tbody>
-    </table>
-
-    <div class="three-col">
-      <div class="info-box">
-        <h4>左右の動きは止めます</h4>
-        <p>天板に固定した発泡ポリスチレンのブロックで、左右への傾きを物理的に止めています。</p>
-      </div>
-      <div class="info-box">
-        <h4>前後は約4度までに抑えます</h4>
-        <p>同じブロックで前後の傾きも最大約4度に抑えています。当たる面にはウレタンのクッションを置き、衝撃を和らげました。</p>
-      </div>
-      <div class="info-box">
-        <h4>測るのは天板の傾きです</h4>
-        <p>体験者は天板に密着するため、天板の傾きを体の傾きの代わりとして使います。体重や重心位置そのものは測っていません。</p>
-      </div>
-    </div>
-
-    <h3 class="sub-heading" id="app">VRアプリと約3分の体験の流れ</h3>
-    <div class="two-col">
-      <div class="info-box">
-        <h4>コースと滑空モデル</h4>
-        <p>Unity 2022.3.52f1で作り、Meta Quest 3をPCへ有線接続して表示します。ボードは前後にしか傾かないため、コースは直線です。山の上からS字に曲がる川のある峡谷、高層ビルの街へと続く3場面を約3分で飛びます。機首を下げると速くなる簡単な滑空モデルで動き、倍率が大きいほど同じ体の傾きでも速度変化が大きくなります。</p>
-      </div>
-      <div class="info-box">
-        <h4>体験の流れとゲーム機能</h4>
-        <p>スタッフの補助でボードに乗り、VRゴーグルを着けて飛行を始めます。重心を前後に動かして高度を変え、等間隔のチェックポイントを通ってゴールを目指します。カウントダウンから結果画面までの進行管理、通過判定、タイムとランキングの表示も備えています。</p>
-      </div>
-    </div>
-
-    <ul class="tech-tags" aria-label="主な使用技術">
-      <li>Unity 2022.3</li>
-      <li>C#</li>
-      <li>Meta Quest 3</li>
-      <li>IMU（BNO086）</li>
-      <li>Arduino Nano ESP32</li>
-      <li>WebSocket</li>
-    </ul>
-  </div>
-</section>
-
-<!-- 6. 論文・発表・今後の課題 -->
-<section class="section section--white" id="pub">
-  <span id="future"></span>
-  <div class="container">
-    <p class="eyebrow">論文と課題</p>
-    <h2 class="section-title">論文・発表と今後の課題</h2>
-
-    <div class="pub-card">
-      <p class="pub-item">
-        <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
-        Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura.
-        32nd ACM Symposium on Virtual Reality Software and Technology (VRST 2026), Demo, Sendai, Japan, November 2026.
-        <a href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">doi.org/10.1145/3822517.3849972</a>
-      </p>
-      <p class="pub-item">
-        <strong>SKY HIGH!!!：腹臥位における傾斜錯覚を利用したVR飛行体験</strong>
-        新美 秀人, 花光 天朗, 中野 剛, 吉田 悠誠, 渡部 綾一, 森田 磨里絵, 橋口 哲志, 柴田 史久, 木村 朝子.
-        ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）.
-        <span class="award-inline">優秀プレゼンテーション賞（審査員による選考）</span>（<a href="https://jp.his.gr.jp/symposium/award2026/" target="_blank" rel="noopener noreferrer">受賞者一覧</a>）
-      </p>
-    </div>
-
-    <h3 class="sub-heading">今後の課題</h3>
-    <ul class="step-list">
-      <li>現在の倍率は機体の傾きだけでなく速度の変化にも影響するため、2つの影響をまだ切り分けられていません。</li>
-      <li>VRST 2026論文では、速度の影響を切り分けたうえで、倍率が傾きの感じ方・飛行感・VR酔いにどう影響するかを調べることを今後の課題に挙げています。</li>
-      <li>デモ段階のため、傾斜錯覚がどの程度起きるかはまだ実験で測っていません。</li>
-    </ul>
   </div>
 </section>
 
@@ -1479,18 +1358,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 <footer class="site-footer">
   <div class="container">
-    <p>このページはチームで共有している作品説明ページです。VR作品のソースコードは研究室管理のため公開していません。</p>
-    <p>ページ内の画面の切替表示と角度計のコードは生成AIで作成し、人が仕様と動作を確認しました。VR作品はチームがUnityで開発し、Meta Quest 3で動かしています。</p>
-    <p>バランスボードの写真、VR画面、装置の図は、上記のVRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）のFigure 1・2から引用しました。一部を切り出し、パネル記号を除いて掲載しています。</p>
-    <p>VR空間（本ページのVR画面を含む）には Skybox Series Free（Avionx）と Fantastic City Generator（MasterPixel3D）を使用しています（Standard Unity Asset Store EULA）。</p>
+    <p>VR作品のソースコードは研究室で管理しているため公開していません。</p>
+    <p>写真・VR画面・図：VRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>、一部改変）　テレビの画像：番組制作側より提供　VR空間の素材：Skybox Series Free（Avionx）、Fantastic City Generator（MasterPixel3D）</p>
   </div>
 </footer>
 
 <script>
 (() => {
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-  /* ===== 1. Active section highlight in sticky nav ===== */
+  /* ===== 1. Active sticky nav highlight ===== */
   const navLinks = [...document.querySelectorAll('.site-nav a')];
   const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
   if ('IntersectionObserver' in window && sections.length) {
@@ -1500,7 +1375,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
         const id = '#' + entry.target.id;
         navLinks.forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === id));
       });
-    }, { rootMargin: '-28% 0px -60% 0px' });
+    }, { rootMargin: '-25% 0px -62% 0px' });
     sections.forEach(s => io.observe(s));
   }
 
@@ -1514,17 +1389,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
   if (cmpModeTabs.length && cmpPanelSide && cmpPanelFlip) {
     let activeGain = '10';
     const flipCaptions = {
-      '1': '表示中：1倍（VRの傾き4度） — 正面の空と高層ビルが広く見えます。',
-      '10': '表示中：10倍（VRの傾き40度） — 同じ4度の傾きでも、真下の道路を見下ろす視点に変わります。'
+      '1': '表示中：1倍（VRの傾き4度）',
+      '10': '表示中：10倍（VRの傾き40度）'
     };
-
     function setFlipGain(g) {
       activeGain = g === '1' ? '1' : '10';
       if (cmpFlipStage) cmpFlipStage.dataset.active = activeGain;
       cmpFlipBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.gain === activeGain ? 'true' : 'false'));
       if (cmpFlipCaption) cmpFlipCaption.textContent = flipCaptions[activeGain];
     }
-
     cmpModeTabs.forEach(tab => {
       tab.addEventListener('click', () => {
         const isFlip = tab.dataset.mode === 'flip';
@@ -1533,11 +1406,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
         cmpPanelFlip.hidden = !isFlip;
       });
     });
-
-    cmpFlipBtns.forEach(btn => {
-      btn.addEventListener('click', () => setFlipGain(btn.dataset.gain));
-    });
-
+    cmpFlipBtns.forEach(btn => btn.addEventListener('click', () => setFlipGain(btn.dataset.gain)));
     if (cmpFlipStage) {
       cmpFlipStage.addEventListener('click', () => setFlipGain(activeGain === '1' ? '10' : '1'));
       cmpFlipStage.addEventListener('keydown', e => {
@@ -1547,277 +1416,1228 @@ button, a { -webkit-tap-highlight-color: transparent; }
     }
   }
 
-  /* ===== 3. Smooth 5-Stage Flight Pitch Instrument ===== */
-  const gaugeSvg = document.getElementById('gaugeSvg');
-  const horizonGroup = document.getElementById('horizonGroup');
-  const realBar = document.getElementById('realBar');
-  const vrBar = document.getElementById('vrBar');
-  const outThetaP = document.getElementById('outThetaP');
-  const outGain = document.getElementById('outGain');
-  const outThetaV = document.getElementById('outThetaV');
-  const stageDesc = document.getElementById('stageDesc');
-  const gaugeStatus = document.getElementById('gaugeStatus');
-  const tiltRange = document.getElementById('tiltRange');
-  const gainBtns = [...document.querySelectorAll('#gainBtns .gain-btn')];
-  const autoSwingBtn = document.getElementById('autoSwingBtn');
-  const tiltSensorBtn = document.getElementById('tiltSensorBtn');
-
-  const stageCopy = {
-    1: '<strong>区間1（1倍）：</strong>誇張なしの区間です。ボードを4度傾けると、VR内の機体もそのまま4度傾きます。',
-    5: '<strong>区間2（5倍）：</strong>1つ目のチェックポイントを通ると5倍になります。ボードを4度傾けると、機体は20度傾きます。',
-    10: '<strong>区間3（10倍）：</strong>ボードを4度傾けると、VR内の機体は40度傾きます。同じ操作でも画面の傾きがはっきり大きくなります。',
-    15: '<strong>区間4（15倍）：</strong>ボードを4度傾けると、機体は60度傾きます。少し体重を移すだけで、機首が大きく上がったり下がったりします。',
-    20: '<strong>区間5（20倍）：</strong>最終区間です。ボードを4度傾けると、機体は最大80度まで傾きます。'
-  };
-
-  if (gaugeSvg && tiltRange) {
-    let targetGain = 10;
-    let displayGain = 10;
-    let targetTilt = 2.5;
-    let displayTilt = 2.5;
-    let autoSwing = false;
-    let swingPhase = 0;
-    let sensorOn = false;
-    let sensorZero = null;
-    let sensorRequestSeq = 0;
-    let draggingDial = false;
-    let gaugeRafId = 0;
-
-    const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-    if (coarsePointer && 'DeviceOrientationEvent' in window && tiltSensorBtn) {
-      tiltSensorBtn.hidden = false;
+  /* ===== 3. Compact Pitch Gauge ===== */
+  const miniRange = document.getElementById('miniTiltRange');
+  const miniGainBtns = [...document.querySelectorAll('#miniGainBtns .mini-gain-btn')];
+  const miniFormula = document.getElementById('miniFormula');
+  const miniRealBar = document.getElementById('miniRealBar');
+  const miniVrBar = document.getElementById('miniVrBar');
+  const miniHorizon = document.getElementById('miniHorizon');
+  if (miniRange && miniFormula) {
+    let miniGain = 10;
+    let miniTilt = -2.5;
+    function updateMiniGauge() {
+      const t = Math.round(Math.max(-4, Math.min(4, miniTilt)) * 10) / 10;
+      const safeT = Math.abs(t) < 0.05 ? 0 : t;
+      const vr = Math.round(Math.max(-80, Math.min(80, safeT * miniGain)) * 10) / 10;
+      const safeVr = Math.abs(vr) < 0.05 ? 0 : vr;
+      const fmt = v => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(1) + '°';
+      const dir = safeVr < 0 ? '（機首下げ）' : safeVr > 0 ? '（機首上げ）' : '（水平）';
+      miniFormula.textContent = 'ボード ' + fmt(safeT) + ' × ' + miniGain + ' ＝ VR ' + fmt(safeVr) + dir;
+      // +pitch = nose up (counter-clockwise on right-facing arrow), -pitch = nose down (clockwise)
+      if (miniRealBar) miniRealBar.setAttribute('transform', 'rotate(' + (-safeT).toFixed(1) + ' 60 60)');
+      if (miniVrBar) miniVrBar.setAttribute('transform', 'rotate(' + (-safeVr).toFixed(1) + ' 60 60)');
+      // nose down (-vr) shifts horizon upward (-y), nose up (+vr) shifts horizon downward (+y)
+      if (miniHorizon) miniHorizon.setAttribute('transform', 'translate(0 ' + ((safeVr / 80) * 38).toFixed(2) + ')');
+      const ariaDir = safeT < 0 ? '前に体重をかける ' + fmt(safeT) + '（機首下げ）'
+        : safeT > 0 ? '後ろに体重をかける ' + fmt(safeT) + '（機首上げ）' : '水平 +0.0度';
+      miniRange.setAttribute('aria-valuetext', ariaDir);
     }
-
-    function quantizeTilt(v) {
-      const clamped = Math.max(-4, Math.min(4, v));
-      const q = Math.round(clamped * 10) / 10;
-      return Math.abs(q) < 0.05 ? 0 : q;
-    }
-
-    function fmtDeg(v) {
-      const r = Math.round(v * 10) / 10;
-      const safe = Math.abs(r) < 0.05 ? 0 : r;
-      return (safe > 0 ? '+' : '') + safe.toFixed(1) + '°';
-    }
-
-    function updateSliderAria(t) {
-      const r = Math.round(t * 10) / 10;
-      if (r > 0.05) {
-        tiltRange.setAttribute('aria-valuetext', '前に体重をかける +' + r.toFixed(1) + '度（機首下げ）');
-      } else if (r < -0.05) {
-        tiltRange.setAttribute('aria-valuetext', '後ろに体重をかける ' + r.toFixed(1) + '度（機首上げ）');
-      } else {
-        tiltRange.setAttribute('aria-valuetext', '水平 0.0度');
-      }
-    }
-
-    function updateReadouts(t, g) {
-      const qt = quantizeTilt(t);
-      const vr = Math.max(-80, Math.min(80, Math.round(qt * g * 10) / 10));
-      outThetaP.textContent = fmtDeg(qt);
-      outGain.textContent = '×' + Math.round(g);
-      outThetaV.textContent = fmtDeg(vr);
-      updateSliderAria(qt);
-    }
-
-    function renderDial(t, g) {
-      const vr = Math.max(-80, Math.min(80, t * g));
-      // +tilt (front weight) -> nose down (clockwise rotation on right-facing pointer)
-      realBar.setAttribute('transform', 'rotate(' + t.toFixed(2) + ' 160 162)');
-      vrBar.setAttribute('transform', 'rotate(' + vr.toFixed(2) + ' 160 162)');
-      // Nose down (+vr) shifts horizon upward inside dial
-      const shiftY = -(vr / 80) * 92;
-      horizonGroup.setAttribute('transform', 'translate(0 ' + shiftY.toFixed(2) + ')');
-    }
-
-    function scheduleGauge() {
-      updateReadouts(targetTilt, targetGain);
-      if (reducedMotion.matches) {
-        displayTilt = targetTilt;
-        displayGain = targetGain;
-        renderDial(displayTilt, displayGain);
-        return;
-      }
-      if (!gaugeRafId) {
-        gaugeRafId = requestAnimationFrame(loop);
-      }
-    }
-
-    function stopAuto(statusText) {
-      const wasAuto = autoSwing;
-      autoSwing = false;
-      autoSwingBtn.setAttribute('aria-pressed', 'false');
-      autoSwingBtn.textContent = '自動で動かす';
-      if (wasAuto && typeof statusText === 'string') {
-        gaugeStatus.textContent = statusText;
-      }
-    }
-
-    function onOrientation(e) {
-      if (!sensorOn || typeof e.beta !== 'number') return;
-      if (sensorZero === null) sensorZero = e.beta;
-      const diff = e.beta - sensorZero;
-      targetTilt = quantizeTilt((diff / 20) * 4);
-      tiltRange.value = targetTilt.toFixed(1);
-      scheduleGauge();
-    }
-
-    function stopSensor(statusText) {
-      const wasSensor = sensorOn;
-      sensorRequestSeq += 1;
-      sensorOn = false;
-      sensorZero = null;
-      window.removeEventListener('deviceorientation', onOrientation);
-      if (tiltSensorBtn) {
-        tiltSensorBtn.setAttribute('aria-pressed', 'false');
-        tiltSensorBtn.textContent = 'スマホを傾ける';
-      }
-      if (wasSensor && typeof statusText === 'string') {
-        gaugeStatus.textContent = statusText;
-      }
-    }
-
-    function switchToManual() {
-      stopAuto('');
-      stopSensor('');
-      gaugeStatus.textContent = '';
-    }
-
-    gainBtns.forEach(btn => {
+    miniGainBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        const g = Number(btn.dataset.gain);
-        targetGain = g;
-        gainBtns.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-        stageDesc.innerHTML = stageCopy[g];
-        scheduleGauge();
+        miniGain = Number(btn.dataset.gain);
+        miniGainBtns.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        updateMiniGauge();
       });
     });
-
-    tiltRange.addEventListener('pointerdown', switchToManual);
-    tiltRange.addEventListener('keydown', e => {
-      if (e.key !== 'Tab') switchToManual();
+    miniRange.addEventListener('input', () => {
+      miniTilt = Number(miniRange.value);
+      updateMiniGauge();
     });
-    tiltRange.addEventListener('input', () => {
-      switchToManual();
-      targetTilt = quantizeTilt(Number(tiltRange.value));
-      tiltRange.value = targetTilt.toFixed(1);
-      scheduleGauge();
-    });
-
-    function updateFromDialY(clientY) {
-      const rect = gaugeSvg.getBoundingClientRect();
-      const ratio = ((clientY - rect.top) / rect.height) * 2 - 1;
-      targetTilt = quantizeTilt(ratio * 4);
-      tiltRange.value = targetTilt.toFixed(1);
-      scheduleGauge();
-    }
-
-    // Mouse-only dial drag so mobile vertical scrolling never conflicts with touch
-    gaugeSvg.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse') return;
-      switchToManual();
-      draggingDial = true;
-      gaugeSvg.setPointerCapture(e.pointerId);
-      updateFromDialY(e.clientY);
-    });
-    gaugeSvg.addEventListener('pointermove', e => {
-      if (draggingDial) updateFromDialY(e.clientY);
-    });
-    const endDial = () => { draggingDial = false; };
-    gaugeSvg.addEventListener('pointerup', endDial);
-    gaugeSvg.addEventListener('pointercancel', endDial);
-
-    autoSwingBtn.addEventListener('click', () => {
-      if (reducedMotion.matches) {
-        gaugeStatus.textContent = '動きを減らす設定のため、自動運転は停止しています。下のつまみで傾きを変えられます。';
-        return;
-      }
-      stopSensor('');
-      if (autoSwing) {
-        stopAuto('自動運転を止めました。');
-        return;
-      }
-      autoSwing = true;
-      autoSwingBtn.setAttribute('aria-pressed', 'true');
-      autoSwingBtn.textContent = '自動運転を止める';
-      gaugeStatus.textContent = '傾きを自動で動かしています。つまみに触れると手動に戻ります。';
-      scheduleGauge();
-    });
-
-    if (tiltSensorBtn) {
-      tiltSensorBtn.addEventListener('click', async () => {
-        if (sensorOn) {
-          stopSensor('スマホの傾き操作を止めました。');
-          return;
-        }
-        stopAuto('');
-        const reqId = ++sensorRequestSeq;
-        try {
-          if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-            const res = await DeviceOrientationEvent.requestPermission();
-            if (reqId !== sensorRequestSeq) return;
-            if (res !== 'granted') {
-              gaugeStatus.textContent = '傾きセンサーの許可が得られませんでした。下のつまみで傾きを変えられます。';
-              return;
-            }
-          }
-          if (reqId !== sensorRequestSeq) return;
-          sensorOn = true;
-          sensorZero = null;
-          window.addEventListener('deviceorientation', onOrientation);
-          tiltSensorBtn.setAttribute('aria-pressed', 'true');
-          tiltSensorBtn.textContent = '傾き操作を止める';
-          gaugeStatus.textContent = 'スマホを前後に傾けると角度計が動きます。';
-        } catch {
-          if (reqId !== sensorRequestSeq) return;
-          gaugeStatus.textContent = 'この端末では傾きセンサーを使えませんでした。下のつまみで傾きを変えられます。';
-        }
-      });
-    }
-
-    if (typeof reducedMotion.addEventListener === 'function') {
-      reducedMotion.addEventListener('change', () => {
-        if (reducedMotion.matches) {
-          stopAuto('動きを減らす設定に切り替わったため、自動運転を止めました。');
-          displayTilt = targetTilt;
-          displayGain = targetGain;
-          updateReadouts(displayTilt, displayGain);
-          renderDial(displayTilt, displayGain);
-        }
-      });
-    }
-
-    function loop() {
-      gaugeRafId = 0;
-      if (reducedMotion.matches) {
-        displayTilt = targetTilt;
-        displayGain = targetGain;
-        updateReadouts(displayTilt, displayGain);
-        renderDial(displayTilt, displayGain);
-        return;
-      }
-      if (autoSwing) {
-        swingPhase += 0.032;
-        targetTilt = quantizeTilt(Math.sin(swingPhase) * 3.8);
-        displayTilt = targetTilt;
-        tiltRange.value = targetTilt.toFixed(1);
-        updateReadouts(targetTilt, targetGain);
-      } else {
-        const dt = targetTilt - displayTilt;
-        displayTilt = Math.abs(dt) < 0.004 ? targetTilt : displayTilt + dt * 0.18;
-      }
-      const dg = targetGain - displayGain;
-      displayGain = Math.abs(dg) < 0.01 ? targetGain : displayGain + dg * 0.2;
-      renderDial(displayTilt, displayGain);
-      if (autoSwing || displayTilt !== targetTilt || displayGain !== targetGain) {
-        gaugeRafId = requestAnimationFrame(loop);
-      }
-    }
-
-    updateReadouts(targetTilt, targetGain);
-    renderDial(displayTilt, displayGain);
+    updateMiniGauge();
   }
 })();
+</script>
+
+<script type="module">
+/* ===== 4. Interactive 3D Sky Hero (Three.js ES Module) ===== */
+const GAINS = [1, 5, 10, 15, 20];
+const MAX_INPUT = 4;
+const CRUISE_SPEED = 36;
+const COURSE = [
+  { distance: 58, height: 23, radius: 5.8 },
+  { distance: 134, height: 13, radius: 5.5 },
+  { distance: 218, height: 30, radius: 5.8 },
+  { distance: 310, height: 14, radius: 5.6 },
+  { distance: 408, height: 31, radius: 6.4 },
+];
+const TO_RADIANS = Math.PI / 180;
+const START_HEIGHT = 19;
+const RESET_TIME = 1.4;
+const AUTO_DELAY = 4200;
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const clampInput = v => clamp(v, -MAX_INPUT, MAX_INPUT);
+const signed = (v, digits) => {
+  const safe = Math.abs(v) < 0.05 ? 0 : v;
+  return `${safe < 0 ? '−' : '+'}${Math.abs(safe).toFixed(digits)}°`;
+};
+
+class SkyAudio {
+  context = null;
+  windFilter = null;
+  wind = null;
+  tones = new Set();
+
+  async start() {
+    if (!this.context) {
+      const ctx = new AudioContext();
+      this.context = ctx;
+      const len = ctx.sampleRate * 3;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let noise = 0;
+      for (let i = 0; i < len; i++) {
+        noise = 0.79 * noise + 0.21 * (Math.random() * 2 - 1);
+        data[i] = noise * 0.72;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.value = 0.45;
+      const wind = ctx.createGain();
+      wind.gain.value = 0;
+      src.connect(filter).connect(wind).connect(ctx.destination);
+      src.start();
+      this.windFilter = filter;
+      this.wind = wind;
+    }
+    await this.context.resume();
+  }
+
+  followVisibility(active) {
+    const ctx = this.context;
+    if (!ctx || ctx.state === 'closed') return;
+    if (!active) {
+      for (const t of this.tones) t.stop();
+      this.tones.clear();
+      if (ctx.state !== 'suspended') ctx.suspend().catch(() => {});
+      return;
+    }
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  }
+
+  updateWind(speed) {
+    if (!this.context || !this.windFilter || !this.wind) return;
+    const now = this.context.currentTime;
+    const s = clamp((speed - 14) / 34, 0, 1);
+    this.windFilter.frequency.setTargetAtTime(340 + 980 * s, now, 0.12);
+    this.wind.gain.setTargetAtTime(0.032 + 0.095 * s, now, 0.12);
+  }
+
+  chime(goal) {
+    const ctx = this.context;
+    if (!ctx || ctx.state !== 'running') return;
+    const notes = goal ? [523.25, 659.25, 783.99, 1046.5, 1318.51] : [659.25, 880, 1174.66];
+    notes.forEach((freq, i) => {
+      const start = ctx.currentTime + i * (goal ? 0.095 : 0.035);
+      const end = start + (goal ? 0.62 : 0.32);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.032 / (1 + i * 0.16), start + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(gain).connect(ctx.destination);
+      this.tones.add(osc);
+      osc.start(start);
+      osc.stop(end);
+      osc.onended = () => { this.tones.delete(osc); osc.disconnect(); gain.disconnect(); };
+    });
+  }
+
+  dispose() {
+    if (this.context && this.context.state !== 'closed') this.context.close().catch(() => {});
+  }
+}
+
+class Flight {
+  input = 0;
+  inputVelocity = 0;
+  pitch = 0;
+  speed = CRUISE_SPEED;
+  height = START_HEIGHT;
+  distance = 0;
+  cloudTravel = 0;
+  gateIndex = 0;
+  gainStage = 0;
+  time = 0;
+  finish = 0;
+
+  get gain() { return GAINS[Math.min(this.gainStage, GAINS.length - 1)]; }
+
+  setStaticPose(stageIndex, inputDeg) {
+    const idx = clamp(stageIndex, 0, GAINS.length - 1);
+    this.gainStage = idx;
+    this.gateIndex = idx;
+    this.input = clampInput(inputDeg);
+    this.inputVelocity = 0;
+    this.pitch = this.input * this.gain * TO_RADIANS;
+    this.speed = CRUISE_SPEED;
+    const gate = COURSE[this.gateIndex] || COURSE[0];
+    this.distance = Math.max(0, gate.distance - 34);
+    this.height = clamp(gate.height - Math.sin(this.pitch) * 14, 12, 38);
+    this.finish = 0;
+  }
+
+  setPoseInPlace(stageIndex, inputDeg) {
+    this.gainStage = clamp(stageIndex, 0, GAINS.length - 1);
+    this.input = clampInput(inputDeg);
+    this.inputVelocity = 0;
+    this.pitch = this.input * this.gain * TO_RADIANS;
+  }
+
+  stepPaused(dt, manualInput) {
+    const targetVal = clampInput(manualInput);
+    const offset = this.input - targetVal;
+    const decay = Math.exp(-10 * dt);
+    const momentum = this.inputVelocity + 10 * offset;
+    this.input = clampInput(targetVal + (offset + momentum * dt) * decay);
+    this.inputVelocity = (this.inputVelocity - 10 * momentum * dt) * decay;
+    if (Math.abs(this.input - targetVal) < 0.008 && Math.abs(this.inputVelocity) < 0.01) {
+      this.input = targetVal;
+      this.inputVelocity = 0;
+    }
+    this.pitch = this.input * this.gain * TO_RADIANS;
+    return this.input !== targetVal || this.inputVelocity !== 0;
+  }
+
+  step(dt, manualInput) {
+    this.time += dt;
+    const gate = COURSE[this.gateIndex];
+    const autoPitch = gate ? Math.atan2(gate.height - this.height, Math.max(10, gate.distance - this.distance)) : 0;
+    const targetVal = manualInput ?? clampInput(autoPitch / TO_RADIANS / this.gain);
+
+    const offset = this.input - targetVal;
+    const decay = Math.exp(-9 * dt);
+    const momentum = this.inputVelocity + 9 * offset;
+    this.input = clampInput(targetVal + (offset + momentum * dt) * decay);
+    this.inputVelocity = (this.inputVelocity - 9 * momentum * dt) * decay;
+    this.pitch = this.input * this.gain * TO_RADIANS;
+
+    const slope = Math.sin(this.pitch);
+    this.speed += (CRUISE_SPEED - slope * 15 - this.speed) * (1 - Math.exp(-2.2 * dt));
+
+    const prevH = this.height;
+    const prevD = this.distance;
+    this.height = clamp(this.height + this.speed * slope * dt, 9.5, 45);
+    this.distance += this.speed * Math.max(0.54, Math.cos(this.pitch)) * dt;
+    this.cloudTravel += this.distance - prevD;
+
+    if (gate && this.distance >= gate.distance) {
+      const t = (gate.distance - prevD) / Math.max(0.0001, this.distance - prevD);
+      const crossH = prevH + (this.height - prevH) * t;
+      const hit = Math.abs(crossH - gate.height) <= gate.radius + 0.4;
+      const index = this.gateIndex++;
+      if (hit) {
+        this.gainStage = Math.min(GAINS.length - 1, this.gainStage + 1);
+        this.pitch = this.input * this.gain * TO_RADIANS;
+      }
+      return { index, hit, goal: hit && index === COURSE.length - 1 };
+    }
+
+    if (!gate) {
+      this.finish += dt;
+      if (this.finish >= RESET_TIME) {
+        this.distance = 0;
+        this.gateIndex = 0;
+        this.gainStage = 0;
+        this.height = START_HEIGHT;
+        this.finish = 0;
+        this.pitch = this.input * this.gain * TO_RADIANS;
+        return { index: -1, hit: false, goal: false };
+      }
+    }
+    return null;
+  }
+}
+
+function getWebGL2Context(canvas) {
+  if (typeof WebGL2RenderingContext !== 'function') return { status: 'no-api' };
+  const mobile = matchMedia('(pointer: coarse)').matches;
+  const attrs = { antialias: true, alpha: false, powerPreference: 'default' };
+  try {
+    const context = canvas.getContext('webgl2', attrs);
+    if (!context || (typeof context.isContextLost === 'function' && context.isContextLost())) {
+      return { status: 'unavailable' };
+    }
+    return { status: 'ok', context, attrs, mobile };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
+
+function createSkyWorld(THREE, canvas, root, glInfo) {
+  if (!glInfo || glInfo.status !== 'ok' || !glInfo.context || (typeof glInfo.context.isContextLost === 'function' && glInfo.context.isContextLost())) return null;
+  const { context, attrs, mobile } = glInfo;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, context, ...attrs });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+
+  const palette = {
+    zenith: new THREE.Color('#051a36'),
+    upper: new THREE.Color('#0e4b8c'),
+    horizon: new THREE.Color('#bde5fc'),
+    cloudShade: new THREE.Color('#2c5f8a'),
+    amber: new THREE.Color('#f0942b'),
+    cyan: new THREE.Color('#7cd6ff'),
+  };
+
+  const shaderVertex = `
+    varying vec3 vPosition;
+    void main() {
+      vPosition = position;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `;
+
+  // 1. Crisp, high-contrast sky dome
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      zenith: { value: palette.zenith },
+      upper: { value: palette.upper },
+      horizon: { value: palette.horizon },
+      sun: { value: new THREE.Vector3(0.42, 0.27, -0.87).normalize() },
+    },
+    vertexShader: shaderVertex,
+    fragmentShader: `
+      uniform vec3 zenith, upper, horizon, sun;
+      varying vec3 vPosition;
+      void main() {
+        vec3 ray = normalize(vPosition);
+        vec3 col = mix(horizon, upper, smoothstep(-0.04, 0.24, ray.y));
+        col = mix(col, zenith, smoothstep(0.18, 0.82, ray.y));
+        float a = max(dot(ray, sun), 0.0);
+        float halo = pow(a, 10.0) * 0.18 + pow(a, 72.0) * 0.34;
+        col = mix(col, vec3(1.0, 0.87, 0.66), clamp(halo, 0.0, 0.85));
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 28, 18), skyMat);
+  sky.renderOrder = -2;
+
+  // 2. Sculpted high-contrast cloud sea
+  const cloudGeo = new THREE.PlaneGeometry(3400, 2800);
+  cloudGeo.rotateX(-Math.PI / 2);
+  cloudGeo.translate(0, 5.2, -850);
+  const cloudMat = new THREE.ShaderMaterial({
+    uniforms: {
+      travel: { value: 0 },
+      haze: { value: palette.horizon },
+      shade: { value: palette.cloudShade },
+    },
+    vertexShader: shaderVertex,
+    fragmentShader: `
+      uniform float travel;
+      uniform vec3 haze, shade;
+      varying vec3 vPosition;
+      float hash(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1., 0.)), f.x),
+          mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x),
+          f.y
+        );
+      }
+      float fbm(vec2 p) {
+        mat2 turn = mat2(0.8, -0.6, 0.6, 0.8);
+        float v = 0.55 * noise(p);
+        p = turn * p * 2.01 + 12.0;
+        v += 0.27 * noise(p);
+        p = turn * p * 2.04;
+        v += 0.12 * noise(p);
+        return v + 0.06 * noise(p * 2.07);
+      }
+      void main() {
+        vec2 p = (vPosition.xz - vec2(0., travel)) * 0.044;
+        float cover = fbm(p * 0.42 + vec2(8.0, 2.0));
+        p += vec2(cover * 1.4, cover * 0.6);
+        float field = fbm(p) + cover * 0.22;
+        float rim = (noise(p + vec2(0.16, -0.22)) - noise(p - vec2(0.08, -0.11))) * 0.52;
+        float body = smoothstep(0.32, 0.72, field);
+        float light = clamp(body * 0.94 + rim + 0.06, 0.0, 1.0);
+        vec3 cloud = mix(shade, vec3(0.99, 0.98, 0.96), light);
+        float d = distance(vPosition, cameraPosition);
+        float fog = 1.0 - exp(-d * 0.0021);
+        gl_FragColor = vec4(mix(cloud, haze, fog * 0.85), 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const clouds = new THREE.Mesh(cloudGeo, cloudMat);
+
+  // 3. Deeper layered mountain silhouettes
+  function makeRidge(depth, seed, base, amp, tint) {
+    const pts = [];
+    const idx = [];
+    const count = 180;
+    for (let i = 0; i <= count; i++) {
+      const x = (i / count - 0.5) * depth * 3.8;
+      const w = i * 0.14 + seed;
+      const r = Math.sin(w) * 0.37 + Math.sin(w * 2.21 + 1.2) * 0.23
+        + Math.abs(Math.sin(w * 3.73 - 0.8)) * 0.19 + Math.sin(w * 7.81) * 0.07;
+      pts.push(x, -18, 0, x, base + amp * r, 0);
+      if (i < count) {
+        const j = i * 2;
+        idx.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    geo.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { tint: { value: tint }, haze: { value: palette.horizon } },
+      vertexShader: shaderVertex,
+      fragmentShader: `
+        uniform vec3 tint, haze;
+        varying vec3 vPosition;
+        void main() {
+          float mist = 1.0 - smoothstep(4.0, 26.0, vPosition.y);
+          gl_FragColor = vec4(mix(tint, haze, mist * 0.5), 1.0);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    const ridge = new THREE.Mesh(geo, mat);
+    ridge.position.z = -depth;
+    return { ridge, depth };
+  }
+
+  // 4. Lofted 3D glider with high-contrast fuselage & amber accents
+  function loft(sections) {
+    const verts = sections.flat(2);
+    const edges = sections[0].length;
+    const idx = [];
+    for (let r = 1; r < sections.length; r++) {
+      for (let c = 0; c < edges; c++) {
+        const a = (r - 1) * edges + c;
+        const b = (r - 1) * edges + (c + 1) % edges;
+        idx.push(a, b, a + edges, b, b + edges, a + edges);
+      }
+    }
+    for (let i = 1; i < edges - 1; i++) {
+      const end = verts.length / 3 - edges;
+      idx.push(0, i + 1, i, end, end + i, end + i + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    geo.setIndex(idx);
+    const faces = geo.toNonIndexed();
+    faces.computeVertexNormals();
+    geo.dispose();
+    return faces;
+  }
+
+  const glider = new THREE.Group();
+  const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: '#14385c', roughness: 0.22, metalness: 0.35, side: THREE.DoubleSide });
+  const trimMat = new THREE.MeshStandardMaterial({ color: '#f0942b', roughness: 0.38, metalness: 0.12, side: THREE.DoubleSide });
+
+  const bodySec = [[-3.05, 0.04, 0.04], [-2.38, 0.38, 0.3], [-1.22, 0.59, 0.49],
+    [0.32, 0.49, 0.38], [1.9, 0.21, 0.23], [3.14, 0.08, 0.12]];
+  const hull = bodySec.map(([z, w, h]) => Array.from({ length: 8 }, (_, i) => {
+    const th = i * Math.PI / 4;
+    return [Math.cos(th) * w, Math.sin(th) * h, z];
+  }));
+  glider.add(new THREE.Mesh(loft(hull), whiteMat));
+
+  const canopy = [[-2.26, 0.01, 0.26], [-1.54, 0.32, 0.55], [-0.67, 0.34, 0.61], [-0.02, 0.01, 0.39]];
+  glider.add(new THREE.Mesh(loft(canopy.map(([z, w, y]) => [[-w, y - 0.12, z], [0, y, z], [w, y - 0.12, z]])), canopyMat));
+
+  const airfoil = (x, h, front, back, thick) => [
+    [x, h, front], [x, h + thick, front * 0.68 + back * 0.32],
+    [x, h, back], [x, h - thick * 0.65, front * 0.68 + back * 0.32],
+  ];
+  const wing = loft([airfoil(0.34, 0.07, -1.02, 1.0, 0.16), airfoil(2.65, 0.19, -0.73, 0.79, 0.11),
+    airfoil(4.4, 0.32, -0.14, 0.67, 0.065), airfoil(5.72, 0.58, 0.34, 0.54, 0.03)]);
+  const wingTip = loft([airfoil(4.55, 0.35, -0.08, 0.66, 0.062), airfoil(5.76, 0.6, 0.34, 0.55, 0.032)]);
+  const stabilizer = loft([airfoil(0.04, 0.18, 1.98, 3.03, 0.08), airfoil(1.94, 0.33, 2.55, 3.2, 0.033)]);
+  for (const dir of [-1, 1]) {
+    for (const [geo, mat] of [[wing, whiteMat], [stabilizer, whiteMat], [wingTip, trimMat]]) {
+      const panel = new THREE.Mesh(geo, mat);
+      panel.scale.x = dir;
+      glider.add(panel);
+    }
+  }
+  const tail = loft([
+    [[0, 0.1, 1.69], [0.11, 0.1, 2.3], [0, 0.1, 3.11], [-0.11, 0.1, 2.3]],
+    [[0, 1.18, 2.63], [0.035, 1.18, 2.92], [0, 1.18, 3.27], [-0.035, 1.18, 2.92]],
+    [[0, 1.22, 2.78], [0.02, 1.22, 2.95], [0, 1.22, 3.21], [-0.02, 1.22, 2.95]],
+  ]);
+  glider.add(new THREE.Mesh(tail, whiteMat));
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: palette.amber }));
+  nose.position.set(0, 0.15, -2.96);
+  glider.add(nose);
+  const glow = new THREE.Mesh(
+    new THREE.SphereGeometry(0.27, 10, 8),
+    new THREE.MeshBasicMaterial({ color: palette.amber, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  glow.position.copy(nose.position);
+  glider.add(glow);
+
+  // 5. High-contrast rings
+  const gates = COURSE.map((spec, index) => {
+    const goal = index === COURSE.length - 1;
+    const group = new THREE.Group();
+    const baseColor = goal ? new THREE.Color('#ffd478') : palette.cyan.clone();
+    const haloMat = new THREE.MeshBasicMaterial({ color: baseColor.clone(), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ringMat = new THREE.MeshBasicMaterial({ color: baseColor.clone(), transparent: true, opacity: 0.92, depthWrite: false });
+    const detailMat = new THREE.MeshBasicMaterial({ color: baseColor.clone(), transparent: true, depthWrite: false });
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.28, 6, 64), haloMat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.11, 6, 64), ringMat);
+    const details = new THREE.Group();
+    const arc = new THREE.TorusGeometry(spec.radius + 0.36, 0.065, 5, 14, Math.PI / 6);
+    for (let i = 0; i < 4; i++) {
+      const seg = new THREE.Mesh(arc, detailMat);
+      seg.rotation.z = i * Math.PI / 2 + Math.PI / 6;
+      details.add(seg);
+    }
+    const wave = new THREE.Mesh(
+      new THREE.TorusGeometry(spec.radius, 0.15, 5, 56),
+      new THREE.MeshBasicMaterial({ color: palette.amber, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    wave.visible = false;
+    group.position.y = spec.height;
+    group.add(halo, ring, details, wave);
+    return { group, halo, ring, detailMat, wave, baseColor, goal, flashTime: -Infinity };
+  });
+
+  // 6. Crisp speed lines
+  const maxParticles = mobile ? 90 : 180;
+  const pGeo = new THREE.BufferGeometry();
+  const pPos = new Float32Array(maxParticles * 6);
+  const pCol = new Float32Array(maxParticles * 6);
+  const motes = Array.from({ length: maxParticles }, () => ({
+    x: (Math.random() - 0.5) * 110,
+    y: 7 + Math.random() * 56,
+    z: 42 - Math.random() * 195,
+    len: 0.45 + Math.random() * 1.6,
+  }));
+  for (let i = 0; i < maxParticles; i++) {
+    palette.horizon.toArray(pCol, i * 6);
+    palette.upper.toArray(pCol, i * 6 + 3);
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3).setUsage(THREE.DynamicDrawUsage));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+  const pMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.3 });
+  const particles = new THREE.LineSegments(pGeo, pMat);
+  particles.frustumCulled = false;
+
+  const ranges = [
+    makeRidge(720, 4.9, 44, 42, new THREE.Color('#3b6f9c')),
+    makeRidge(520, 2.5, 35, 34, new THREE.Color('#23517d')),
+    makeRidge(355, 1.2, 23, 27, new THREE.Color('#14395e')),
+  ];
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(48, 1, 0.18, 2600);
+  const fill = new THREE.HemisphereLight('#e8f6ff', '#31628a', 1.85);
+  const sun = new THREE.DirectionalLight('#fff2db', 2.75);
+  sun.position.set(14, 22, -18);
+  const rim = new THREE.DirectionalLight('#8ad1ff', 0.85);
+  rim.position.set(-16, -6, 18);
+  scene.add(sky, clouds, glider, fill, sun, rim, particles, ...ranges.map(r => r.ridge), ...gates.map(g => g.group));
+
+  const camOffset = new THREE.Vector3();
+  const xAxis = new THREE.Vector3(1, 0, 0);
+  const activeAmber = new THREE.Color('#ffb347');
+  let width = 0, height = 0, aspect = 1, wide = 0, quality = 1, activeCount = maxParticles;
+  let sampleTime = 0, sampleFrames = 0;
+  const pixelLimit = mobile ? 2.5 : 2;
+
+  function resize() {
+    width = root.clientWidth;
+    height = root.clientHeight;
+    if (!width || !height) return;
+    aspect = width / height;
+    const pr = Math.min(window.devicePixelRatio || 1, pixelLimit);
+    renderer.setPixelRatio(Math.max(1, pr * quality));
+    renderer.setSize(width, height, false);
+    wide = THREE.MathUtils.smoothstep(aspect, 0.85, 1.48);
+    const shift = THREE.MathUtils.lerp(-0.02, 0.18, wide);
+    camera.setViewOffset(width, height, -width * shift, height * (0.01 + 0.04 * (1 - wide)), width, height);
+  }
+
+  function render(flight, dt, elapsed, reduced) {
+    if (!width || !height) resize();
+    glider.position.y = flight.height;
+    glider.rotation.x = flight.pitch;
+    const rear = THREE.MathUtils.clamp(16.5 / aspect, 19, 35);
+    camOffset.set(-rear * 0.09, rear * THREE.MathUtils.lerp(0.2, 0.31, wide), rear);
+    camOffset.applyAxisAngle(xAxis, flight.pitch);
+    camera.position.set(camOffset.x, flight.height + camOffset.y, camOffset.z);
+    camera.rotation.set(flight.pitch - THREE.MathUtils.lerp(0.11, 0.22, wide), -0.085, 0);
+    sky.position.copy(camera.position);
+    clouds.material.uniforms.travel.value = flight.cloudTravel + flight.time * 1.4;
+
+    ranges.forEach(({ ridge, depth }, i) => {
+      ridge.position.z = -depth + flight.distance * (0.18 - i * 0.055);
+    });
+
+    gates.forEach((g, i) => {
+      const z = flight.distance - COURSE[i].distance;
+      g.group.position.z = z;
+      const flash = flight.time - g.flashTime;
+      const isActive = i === flight.gateIndex;
+      const opacity = i < flight.gateIndex ? Math.max(0, 1 - z / (rear + 7)) : isActive ? 0.96 : 0.34;
+      g.group.visible = opacity > 0 || (!reduced && flash < 0.65);
+      const col = isActive ? activeAmber : g.baseColor;
+      g.ring.material.color.copy(col);
+      g.halo.material.color.copy(col);
+      g.detailMat.color.copy(col);
+      g.ring.material.opacity = opacity;
+      g.detailMat.opacity = opacity * 0.85;
+      g.halo.material.opacity = opacity * (isActive ? 0.32 : 0.14);
+      g.wave.visible = !reduced && flash < 0.65;
+      if (g.wave.visible) {
+        g.wave.scale.setScalar(1 + flash * 1.9);
+        g.wave.material.opacity = (1 - flash / 0.65) * 0.85;
+      }
+    });
+
+    particles.visible = !reduced;
+    if (!reduced && dt > 0) {
+      const step = (flight.speed * 1.35 + 1.8) * dt;
+      const lenScale = flight.speed / 26;
+      for (let i = 0; i < activeCount; i++) {
+        const m = motes[i];
+        m.z += step;
+        if (m.z > 45) m.z -= 195;
+        const o = i * 6;
+        pPos[o] = pPos[o + 3] = m.x;
+        pPos[o + 1] = pPos[o + 4] = m.y;
+        pPos[o + 2] = m.z;
+        pPos[o + 5] = m.z + m.len * lenScale;
+      }
+      pGeo.setDrawRange(0, activeCount * 2);
+      pGeo.attributes.position.needsUpdate = true;
+      pMat.opacity = 0.14 + flight.speed * 0.004;
+    }
+
+    if (!reduced && elapsed > 0) {
+      sampleTime += elapsed;
+      sampleFrames++;
+      if (sampleTime >= 1.5) {
+        if (sampleFrames / sampleTime < 28 && quality > 0.75) {
+          quality = Math.max(0.75, quality * 0.88);
+          activeCount = Math.round(maxParticles * quality);
+          resize();
+        }
+        sampleTime = 0;
+        sampleFrames = 0;
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  return {
+    render,
+    resize,
+    flash(index, time) { if (gates[index]) gates[index].flashTime = time; },
+    dispose() {
+      const geos = new Set(), mats = new Set();
+      scene.traverse(obj => {
+        if (obj.isMesh || obj.isLineSegments) {
+          geos.add(obj.geometry);
+          mats.add(obj.material);
+        }
+      });
+      geos.forEach(g => g.dispose());
+      mats.forEach(m => m.dispose());
+      renderer.dispose();
+    },
+  };
+}
+
+async function mountSkyScene(root) {
+  const canvas = root.querySelector('[data-sky-canvas]');
+  const slider = root.querySelector('[data-sky-slider]');
+  const audioBtn = root.querySelector('[data-sky-audio]');
+  const autoBtn = root.querySelector('[data-sky-auto]');
+  const tiltBtn = root.querySelector('[data-sky-tilt]');
+  const fallbackMsg = root.querySelector('[data-sky-fallback-msg]');
+  const retryBtn = root.querySelector('[data-sky-retry]');
+  const inputOut = root.querySelector('[data-sky-input]');
+  const gainOut = root.querySelector('[data-sky-gain]');
+  const pitchOut = root.querySelector('[data-sky-pitch]');
+  const dirOut = root.querySelector('[data-sky-dir]');
+  const stepBtns = [...root.querySelectorAll('[data-sky-step]')];
+  const announce = root.querySelector('[data-sky-announcement]');
+  const statusEl = root.querySelector('[data-sky-status]');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const coarse = matchMedia('(any-pointer: coarse)');
+  const tiltEvent = window.DeviceOrientationEvent;
+  const ac = new AbortController();
+  const sig = { signal: ac.signal };
+  const flight = new Flight();
+  const audio = new SkyAudio();
+
+  let world = null;
+  let failed = false;
+  let initializing = false;
+  let visible = true;
+  let userAutoPref = true;
+  let soundOn = false;
+  let soundRunning = false;
+  let soundStarting = false;
+  let soundRequestId = 0;
+  let rafId = 0;
+  let lastFrame = 0;
+  let lastManual = -Infinity;
+  let target = 0;
+  let pausedSettling = false;
+  let lastReadout = '';
+  let lastGain = -1;
+  let touch = null;
+  let tiltEnabled = false;
+  let tiltPending = false;
+  let tiltZero = null;
+  let tiltAxisKey = null;
+  let tiltAttempt = 0;
+  let tiltTimer = 0;
+  let io = null;
+  let ro = null;
+
+  const isAutoFlying = () => userAutoPref && !motion.matches;
+  const inView = () => visible && !document.hidden && !ac.signal.aborted;
+  const canPlayAudio = () => Boolean(world && !failed && isAutoFlying() && typeof AudioContext === 'function');
+  const isManualActive = now => !isAutoFlying() || tiltEnabled || Boolean(touch?.dragging) || (now - lastManual < AUTO_DELAY);
+  const wantsLoop = () => Boolean(world && !failed && inView() && !motion.matches && (userAutoPref || pausedSettling));
+
+  let statusTimer = 0;
+  function showStatus(msg) {
+    clearTimeout(statusTimer);
+    statusEl.textContent = msg;
+    if (msg) statusTimer = setTimeout(() => { statusEl.textContent = ''; }, 5000);
+  }
+
+  function syncAudioUI() {
+    const canSound = canPlayAudio();
+    if (!canSound && soundOn) {
+      soundOn = false;
+      soundRequestId++;
+    }
+    const shouldRun = Boolean(canSound && inView() && soundOn);
+    if (shouldRun) {
+      if (!soundRunning) {
+        soundRunning = true;
+        audio.followVisibility(true);
+      }
+    } else {
+      soundRunning = false;
+      audio.followVisibility(false);
+    }
+    audioBtn.disabled = !canSound;
+    audioBtn.setAttribute('aria-pressed', String(soundOn));
+    audioBtn.textContent = !isAutoFlying() ? '音：静止中はオフ' : (soundOn ? '音：オン' : '音：オフ');
+  }
+
+  function updateAutoBtn() {
+    autoBtn.setAttribute('aria-pressed', String(isAutoFlying()));
+    autoBtn.textContent = motion.matches ? '静止表示中' : (userAutoPref ? '自動飛行：オン' : '自動飛行：オフ');
+  }
+
+  function syncControls() {
+    const ready = Boolean(world && !failed);
+    slider.tabIndex = ready ? 0 : -1;
+    slider.setAttribute('aria-disabled', String(!ready));
+    tiltBtn.hidden = !ready || !coarse.matches || !tiltEvent || !window.isSecureContext;
+    updateAutoBtn();
+    syncAudioUI();
+  }
+
+  function updateReadout() {
+    const disp = Math.round(flight.input * 10) / 10;
+    const safeDisp = Math.abs(disp) < 0.05 ? 0 : disp;
+    const pitch = Math.round(safeDisp * flight.gain * 10) / 10;
+    const safePitch = Math.abs(pitch) < 0.05 ? 0 : pitch;
+    const digits = Number.isInteger(safePitch) ? 0 : 1;
+    const key = `${safeDisp}/${flight.gain}`;
+    if (lastReadout !== key) {
+      lastReadout = key;
+      inputOut.textContent = signed(safeDisp, 1);
+      pitchOut.textContent = signed(safePitch, digits);
+      const dirText = safePitch > 0 ? '機首上げ' : safePitch < 0 ? '機首下げ' : '水平';
+      if (dirOut) dirOut.textContent = dirText;
+      slider.setAttribute('aria-valuenow', String(safeDisp));
+      slider.setAttribute('aria-valuetext', `ボード${signed(safeDisp, 1)}、倍率${flight.gain}、機体${signed(safePitch, digits)}（${dirText}）`);
+    }
+    if (lastGain !== flight.gain) {
+      lastGain = flight.gain;
+      gainOut.textContent = String(lastGain);
+      stepBtns.forEach((btn, idx) => {
+        if (GAINS[idx] === lastGain) btn.setAttribute('aria-current', 'step');
+        else btn.removeAttribute('aria-current');
+      });
+    }
+  }
+
+  function renderOnce() {
+    if (!world || failed) return;
+    try {
+      updateReadout();
+      world.render(flight, 0, 0, !isAutoFlying());
+      root.setAttribute('data-rendering', '');
+      root.removeAttribute('data-fallback');
+    } catch {
+      handleFail('retryable');
+    }
+  }
+
+  function syncLoop() {
+    syncAudioUI();
+    if (wantsLoop()) {
+      if (!rafId) rafId = requestAnimationFrame(draw);
+    } else {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      lastFrame = 0;
+    }
+  }
+
+  function handleFail(reason = 'no-webgl2') {
+    failed = true;
+    pausedSettling = false;
+    soundRequestId++;
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    stopTilt();
+    soundOn = false;
+    soundRunning = false;
+    audio.followVisibility(false);
+    if (world) { world.dispose(); world = null; }
+    root.removeAttribute('data-rendering');
+    root.setAttribute('data-fallback', '');
+    if (fallbackMsg) {
+      if (reason === 'retryable') {
+        fallbackMsg.textContent = '3Dの読み込みまたは描画に失敗したため、実機の写真を表示しています。';
+      } else if (reason === 'unavailable') {
+        fallbackMsg.textContent = '直径1.8 mの円形ボードにうつ伏せで乗ります（3D表示を開始できなかったため、実機の写真を表示しています）。';
+      } else {
+        fallbackMsg.textContent = '直径1.8 mの円形ボードにうつ伏せで乗ります（お使いの環境ではWebGL 2に対応していないため、実機の写真を表示しています）。';
+      }
+    }
+    if (retryBtn) retryBtn.hidden = reason === 'no-webgl2';
+    syncControls();
+  }
+
+  function draw(now) {
+    rafId = 0;
+    if (!world || failed || !wantsLoop()) { syncLoop(); return; }
+    const elapsed = lastFrame ? Math.min(0.5, (now - lastFrame) / 1000) : 0;
+    const dt = Math.min(0.1, elapsed);
+    lastFrame = now;
+
+    if (!isAutoFlying()) {
+      pausedSettling = flight.stepPaused(dt, target);
+      updateReadout();
+      try {
+        world.render(flight, 0, 0, true);
+        root.setAttribute('data-rendering', '');
+      } catch {
+        handleFail('retryable');
+        return;
+      }
+      syncLoop();
+      return;
+    }
+
+    const manual = isManualActive(now) ? target : null;
+    const ev = flight.step(dt, manual);
+    if (ev && ev.index >= 0 && ev.hit) {
+      world.flash(ev.index, flight.time);
+      if (soundRunning) audio.chime(ev.goal);
+      announce.textContent = ev.goal ? `ゴール（倍率 ${flight.gain}）` : `倍率 ${flight.gain}`;
+    } else if (ev && ev.index === -1) {
+      announce.textContent = '新しい周回（倍率 1）';
+    }
+    updateReadout();
+    try {
+      world.render(flight, dt, elapsed, false);
+      root.setAttribute('data-rendering', '');
+    } catch {
+      handleFail('retryable');
+      return;
+    }
+    if (soundRunning) audio.updateWind(flight.speed);
+    syncLoop();
+  }
+
+  function setInput(val) {
+    if (!world || failed) return;
+    target = clampInput(val);
+    lastManual = performance.now();
+    if (motion.matches) {
+      flight.setPoseInPlace(flight.gainStage, target);
+      renderOnce();
+    } else if (!userAutoPref) {
+      pausedSettling = true;
+      syncLoop();
+    } else {
+      syncLoop();
+    }
+  }
+
+  // Clickable gain step buttons (work in normal, paused, and reduced-motion modes)
+  stepBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      if (!world || failed) return;
+      if (motion.matches) {
+        const curInput = Math.abs(flight.input) < 0.2 ? -1.3 : flight.input;
+        flight.setPoseInPlace(idx, curInput);
+        target = flight.input;
+        renderOnce();
+      } else if (!userAutoPref) {
+        const curInput = Math.abs(target) < 0.2 ? -1.3 : target;
+        flight.setPoseInPlace(idx, curInput);
+        target = flight.input;
+        pausedSettling = false;
+        renderOnce();
+      } else {
+        flight.gainStage = idx;
+        flight.gateIndex = idx;
+        flight.distance = Math.max(0, (COURSE[idx]?.distance ?? 58) - 42);
+        flight.finish = 0;
+        flight.pitch = flight.input * flight.gain * TO_RADIANS;
+        lastManual = performance.now();
+        if (Math.abs(target) < 0.2) target = -1.6;
+        updateReadout();
+        syncLoop();
+      }
+      announce.textContent = `倍率 ${GAINS[idx]}`;
+    }, sig);
+  });
+
+  autoBtn.addEventListener('click', () => {
+    if (motion.matches) {
+      showStatus('動きを減らす設定のため、自動飛行は止めています。倍率の点を押して傾きを試せます。');
+      return;
+    }
+    userAutoPref = !userAutoPref;
+    if (userAutoPref) {
+      if (!tiltEnabled) lastManual = -Infinity;
+      pausedSettling = false;
+      showStatus('');
+    } else {
+      soundRequestId++;
+      target = flight.input;
+      pausedSettling = false;
+      showStatus('自動飛行を止めました。倍率の点を押して試せます。');
+    }
+    updateAutoBtn();
+    renderOnce();
+    syncLoop();
+  }, sig);
+
+  root.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || tiltEnabled || !world || failed) return;
+    if (root.dataset.input !== 'mouse') root.dataset.input = 'mouse';
+    if (motion.matches) {
+      const zone = slider.getBoundingClientRect();
+      if (e.clientY < zone.top || e.clientY > zone.bottom || e.clientX < zone.left || e.clientX > zone.right) return;
+      const next = Math.round(clampInput((0.5 - (e.clientY - zone.top) / Math.max(1, zone.height)) * 2 * MAX_INPUT) * 10) / 10;
+      if (Math.abs(next - target) >= 0.1) setInput(next);
+      return;
+    }
+    const rect = root.getBoundingClientRect();
+    setInput((0.5 - (e.clientY - rect.top) / Math.max(1, rect.height)) * 2 * MAX_INPUT);
+  }, sig);
+
+  slider.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || touch || tiltEnabled || !world || failed) return;
+    root.dataset.input = 'touch';
+    touch = { id: e.pointerId, y: e.clientY, start: flight.input, dragging: false };
+    try { slider.setPointerCapture(e.pointerId); } catch {}
+  }, sig);
+  slider.addEventListener('pointermove', e => {
+    if (!touch || e.pointerId !== touch.id) return;
+    const delta = touch.y - e.clientY;
+    touch.dragging ||= Math.abs(delta) > 3;
+    if (touch.dragging) setInput(touch.start + (delta / 76) * MAX_INPUT);
+  }, sig);
+  slider.addEventListener('pointerup', e => {
+    if (!touch || e.pointerId !== touch.id) return;
+    const wasDragging = touch.dragging;
+    touch = null;
+    if (!wasDragging && world && !failed && !tiltEnabled) {
+      const rect = slider.getBoundingClientRect();
+      const isUpper = e.clientY < rect.top + rect.height / 2;
+      const base = (motion.matches || isManualActive(performance.now())) ? target : flight.input;
+      setInput(base + (isUpper ? 1.0 : -1.0));
+    }
+  }, sig);
+  ['pointercancel', 'lostpointercapture'].forEach(ev => {
+    slider.addEventListener(ev, e => { if (touch?.id === e.pointerId) touch = null; }, sig);
+  });
+
+  slider.addEventListener('keydown', e => {
+    if (!world || failed || tiltEnabled || e.altKey || e.ctrlKey || e.metaKey) return;
+    const key = e.key.toLowerCase();
+    const base = (motion.matches || isManualActive(performance.now())) ? target : flight.input;
+    if (key === 'arrowup' || key === 'w') setInput(base + 0.5);
+    else if (key === 'arrowdown' || key === 's') setInput(base - 0.5);
+    else if (key === 'home') setInput(-MAX_INPUT);
+    else if (key === 'end') setInput(MAX_INPUT);
+    else return;
+    e.preventDefault();
+  }, sig);
+
+  function onTilt(e) {
+    if (!inView()) return;
+    const orient = screen.orientation?.angle ?? window.orientation ?? 0;
+    const sideways = orient === 90 || orient === 270 || orient === -90;
+    const angle = sideways ? e.gamma : e.beta;
+    if (angle == null) return;
+    const dir = orient === 90 || orient === 0 ? 1 : -1;
+    const axisKey = `${sideways ? 'g' : 'b'}:${dir}`;
+    if (tiltPending) {
+      tiltZero = angle;
+      tiltAxisKey = axisKey;
+      tiltPending = false;
+      tiltEnabled = true;
+      clearTimeout(tiltTimer);
+      tiltBtn.setAttribute('aria-pressed', 'true');
+      tiltBtn.textContent = '傾き操縦をやめる';
+      setInput(0);
+    } else if (tiltAxisKey !== axisKey) {
+      tiltZero = angle;
+      tiltAxisKey = axisKey;
+    }
+    if (tiltZero === null) return;
+    const delta = (angle - tiltZero + 540) % 360 - 180;
+    const val = clampInput((dir * delta / 20) * MAX_INPUT);
+    if (Math.abs(val - target) > 0.04) setInput(val);
+  }
+
+  function stopTilt(msg = '') {
+    if (tiltPending || tiltEnabled) {
+      lastManual = -Infinity;
+    }
+    tiltAttempt++;
+    tiltPending = false;
+    tiltEnabled = false;
+    tiltZero = null;
+    tiltAxisKey = null;
+    clearTimeout(tiltTimer);
+    window.removeEventListener('deviceorientation', onTilt);
+    tiltBtn.setAttribute('aria-pressed', 'false');
+    tiltBtn.textContent = 'スマホを傾けて操縦';
+    if (msg) showStatus(msg);
+  }
+
+  tiltBtn.addEventListener('click', async () => {
+    if (!tiltEvent) return;
+    if (tiltEnabled || tiltPending) { stopTilt(); showStatus(''); syncLoop(); return; }
+    const attempt = ++tiltAttempt;
+    tiltPending = true;
+    tiltBtn.textContent = '傾きを確認中…';
+    showStatus('');
+    try {
+      const res = await (tiltEvent.requestPermission?.() ?? 'granted');
+      if (attempt !== tiltAttempt || !tiltPending) return;
+      if (res !== 'granted') { stopTilt('スマホの傾きを使う許可がありません。'); return; }
+      window.addEventListener('deviceorientation', onTilt, sig);
+      tiltTimer = window.setTimeout(() => stopTilt('スマホの傾きを読み取れませんでした。'), 1800);
+    } catch {
+      if (attempt === tiltAttempt) stopTilt('スマホの傾きを読み取れませんでした。');
+    }
+  }, sig);
+
+  audioBtn.addEventListener('click', async () => {
+    if (soundStarting || !canPlayAudio()) return;
+    if (soundOn) {
+      soundOn = false;
+      soundRequestId++;
+    } else {
+      const reqId = ++soundRequestId;
+      soundStarting = true;
+      try {
+        await audio.start();
+        if (ac.signal.aborted) {
+          audio.dispose();
+          return;
+        }
+        if (reqId !== soundRequestId || !canPlayAudio() || !inView()) {
+          soundOn = false;
+          soundRunning = false;
+          audio.followVisibility(false);
+          syncAudioUI();
+          return;
+        }
+        soundOn = true;
+      } catch {
+        return;
+      } finally {
+        soundStarting = false;
+      }
+    }
+    syncLoop();
+  }, sig);
+
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      if (!initializing) initWorld();
+    }, sig);
+  }
+
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) {
+        soundRequestId++;
+      } else if (inView() && world) {
+        world.resize();
+        if (!isAutoFlying()) renderOnce();
+      }
+      syncLoop();
+    });
+    io.observe(root);
+  }
+  if ('ResizeObserver' in window) {
+    ro = new ResizeObserver(() => {
+      if (inView() && world) {
+        world.resize();
+        if (!isAutoFlying()) renderOnce();
+      }
+    });
+    ro.observe(root);
+  }
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    handleFail('retryable');
+  }, sig);
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (failed && !initializing) initWorld();
+  }, sig);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      soundRequestId++;
+    } else if (world && inView()) {
+      world.resize();
+      if (!isAutoFlying()) renderOnce();
+    }
+    syncLoop();
+  }, sig);
+  if (typeof motion.addEventListener === 'function') {
+    motion.addEventListener('change', () => {
+      pausedSettling = false;
+      updateAutoBtn();
+      if (motion.matches) {
+        soundRequestId++;
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        flight.setPoseInPlace(flight.gainStage, flight.input);
+        target = flight.input;
+        renderOnce();
+        syncAudioUI();
+      } else {
+        if (userAutoPref) {
+          if (!tiltEnabled) lastManual = -Infinity;
+        } else {
+          target = flight.input;
+          renderOnce();
+        }
+        syncLoop();
+      }
+    }, sig);
+  }
+  if (typeof coarse.addEventListener === 'function') {
+    coarse.addEventListener('change', syncControls, sig);
+  }
+
+  window.addEventListener('pagehide', e => {
+    soundRequestId++;
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    lastFrame = 0;
+    stopTilt();
+    if (e.persisted) {
+      soundRunning = false;
+      audio.followVisibility(false);
+      return;
+    }
+    ac.abort();
+    io?.disconnect();
+    ro?.disconnect();
+    audio.dispose();
+    if (world) { world.dispose(); world = null; }
+  }, sig);
+
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted || !world || failed) return;
+    world.resize();
+    if (!isAutoFlying()) renderOnce();
+    syncLoop();
+  }, sig);
+
+  async function initWorld() {
+    if (initializing) return;
+    initializing = true;
+    failed = false;
+    try {
+      const glInfo = getWebGL2Context(canvas);
+      if (glInfo.status === 'no-api') {
+        handleFail('no-webgl2');
+        return;
+      }
+      if (glInfo.status !== 'ok') {
+        handleFail('unavailable');
+        return;
+      }
+      const THREE = await import('three');
+      if (ac.signal.aborted) return;
+      world = createSkyWorld(THREE, canvas, root, glInfo);
+      if (!world) {
+        handleFail('retryable');
+        return;
+      }
+      world.resize();
+      syncControls();
+      if (motion.matches) {
+        flight.setStaticPose(2, -1.3);
+        target = flight.input;
+        renderOnce();
+      } else {
+        renderOnce();
+        syncLoop();
+      }
+    } catch {
+      handleFail('retryable');
+    } finally {
+      initializing = false;
+    }
+  }
+
+  await initWorld();
+}
+
+const heroRoot = document.querySelector('[data-sky-scene]');
+if (heroRoot) mountSkyScene(heroRoot);
 </script>
 </body>
 </html>
