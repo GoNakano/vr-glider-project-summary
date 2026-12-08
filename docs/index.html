@@ -10,7 +10,7 @@
 <meta property="og:description" content="現実のボードは前後約4度しか傾きませんが、VRの中では最大80度まで大きく傾きます。チームで開発したVR飛行体験の解説ページです。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://gonakano.github.io/vr-glider-project-summary/">
-<meta property="og:image" content="https://gonakano.github.io/vr-glider-project-summary/img/nhk_doerai_pr.png">
+<meta property="og:image" content="https://gonakano.github.io/vr-glider-project-summary/img/fig1b.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071e3a'/%3E%3Cpath d='M5 19 L17 11 L27 13 L16 20 Z' fill='%23ffffff'/%3E%3Ccircle cx='26' cy='13' r='2.5' fill='%23e88b28'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -954,6 +954,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   display: flex; gap: 2px; margin: 4px 0 0; align-items: center;
 }
 .sky-gain-btn, .sky-gain-btn:hover, .sky-gain-btn[aria-current="step"] {
+  display: inline-block;
   position: relative; width: 24px; min-height: 24px; height: 24px; padding: 0;
   border: 0; background: none; font-size: 0; border-radius: 50%;
 }
@@ -1086,6 +1087,29 @@ h1, h2, h3 { text-wrap: balance; }
 .tech-tags::before { content: "使用技術："; content: "使用技術：" / ""; color: var(--muted); font-weight: 700; }
 .tech-tags { display: block; }
 .tech-tags li { display: inline; }
+
+/* 12/08 本人：操縦はなくしアニメーションだけにする。倍率の点は表示だけ、右端の操作帯は出さない */
+.sky-slider { display: none !important; }
+.sky-gain-btn { pointer-events: none; cursor: default; }
+@media (max-width: 820px) {
+  .sky-hud > div:first-child .sky-gains { margin-right: 84px; }
+}
+
+/* 12/08 並んだ画像の高さをそろえる */
+/* 体験写真はテレビの画像と同じ16:9に（テレビの画像は無改変のまま） */
+.media-photo { aspect-ratio: 16 / 9; object-fit: cover; object-position: center 60%; }
+.media-card h3 { min-height: 0; }
+@media (min-width: 821px) {
+  .media-grid { align-items: start; }
+}
+/* 仕組みの2つの図：横幅を画像の縦横比に合わせ、高さを同じにする */
+.fig-box img { max-height: none; height: auto; }
+@media (min-width: 961px) {
+  .fig-grid { grid-template-columns: 2.64fr 4.25fr; align-items: start; }
+}
+.tech-tags li { display: inline-block; }
+.sky-gains li { display: flex; }
+.sky-hud > div:first-child .sky-gains { margin-top: 4px; min-height: 26px; }
 </style>
 </head>
 <body>
@@ -1099,7 +1123,7 @@ h1, h2, h3 { text-wrap: balance; }
     <div class="sky-top">
       <div class="sky-copy">
         <h1 id="page-title">SKY HIGH!!!</h1>
-        <p class="sky-lead">うつ伏せでボードに乗り、体の傾きで空を飛ぶチーム制作のVR作品です。ボードの約4度の傾きが、VRでは最大80度になります。</p>
+        <p class="sky-lead">うつ伏せでボードに乗り、体の傾きで空を飛ぶチーム制作のVR作品です。ボードは約4度しか傾きませんが、VRの機体は最大80度まで傾きます。</p>
         <ul class="sky-facts" aria-label="主な実績">
           <li class="award">HIシンポジウム2026 優秀プレゼンテーション賞</li>
           <li>ACM VRST 2026 デモ発表</li>
@@ -1140,19 +1164,19 @@ h1, h2, h3 { text-wrap: balance; }
             <span class="sky-operator">＝</span>
             <span class="sky-reading sky-pitch"><span>機体の傾き</span><span><b data-sky-pitch>+0°</b><span class="sky-pitch-dir" data-sky-dir>水平</span></span></span>
           </div>
-          <ol class="sky-gains" aria-label="倍率の段階（押して切り替えられます）">
-            <li><button class="sky-gain-btn" type="button" data-sky-step="0" aria-current="step">×1</button></li>
-            <li><button class="sky-gain-btn" type="button" data-sky-step="1">×5</button></li>
-            <li><button class="sky-gain-btn" type="button" data-sky-step="2">×10</button></li>
-            <li><button class="sky-gain-btn" type="button" data-sky-step="3">×15</button></li>
-            <li><button class="sky-gain-btn" type="button" data-sky-step="4">×20</button></li>
+          <ol class="sky-gains" aria-label="倍率の段階">
+            <li><span class="sky-gain-btn" data-sky-step="0" aria-current="step">×1</span></li>
+            <li><span class="sky-gain-btn" data-sky-step="1">×5</span></li>
+            <li><span class="sky-gain-btn" data-sky-step="2">×10</span></li>
+            <li><span class="sky-gain-btn" data-sky-step="3">×15</span></li>
+            <li><span class="sky-gain-btn" data-sky-step="4">×20</span></li>
           </ol>
           <span class="sr-only" role="status" data-sky-announcement></span>
         </div>
 
         <div class="sky-controls">
-          <p id="sky-desktop-hint" class="sky-desktop-hint">リングを通ると倍率が上がります。マウスの上下や↑↓キーで傾けられます。</p>
-          <p id="sky-touch-hint" class="sky-touch-hint">自動で飛びます。スマホを傾けて操縦することもできます。</p>
+          <p id="sky-desktop-hint" class="sky-desktop-hint">チェックポイントのリングを通るたびに、倍率が1段階ずつ上がります。</p>
+          <p id="sky-touch-hint" class="sky-touch-hint">チェックポイントのリングを通るたびに、倍率が1段階ずつ上がります。</p>
           <div class="sky-actions">
             <button type="button" data-sky-audio aria-pressed="false" title="音" disabled>音：オフ</button>
             <button type="button" data-sky-auto aria-pressed="true" title="自動飛行">自動飛行：オン</button>
@@ -1243,7 +1267,7 @@ h1, h2, h3 { text-wrap: balance; }
       <article class="media-card" id="tv">
         <h3><span class="nb">NHK Eテレ「どえらい大学。」で</span><span class="nb">紹介されます</span></h3>
         <img class="tv-photo" src="img/nhk_doerai_pr.png" alt="NHK Eテレ「どえらい大学。」の広報用画像。バランスボードにうつ伏せで乗りVRゴーグルで体験する様子、右上のモニターに映るVR内の街コース、「学生の挑戦だらけのH棟に潜入！」の文字が写っています。">
-        <p>2026年11月のGLOBAL WEEK 2026で取材を受けました。</p>
+        <p>RITSUMEIKAN GLOBAL WEEK 2026（11月）で取材を受けました。</p>
         <div class="tv-schedule"><strong>放送予定：</strong><span class="nb">2026年12月12日（土）</span><span class="nb">20:30〜21:00</span><span class="nb">（NHK Eテレ）</span></div>
       </article>
     </div>
@@ -1257,11 +1281,11 @@ h1, h2, h3 { text-wrap: balance; }
 
     <div class="fig-grid">
       <figure class="fig-box">
-        <img src="img/fig1a.jpg" alt="現実では体が小さく傾き、VR内では機体が大きく傾く概念図">
+        <a href="img/fig1a.jpg" target="_blank" rel="noopener"><img src="img/fig1a.jpg" alt="現実では体が小さく傾き、VR内では機体が大きく傾く概念図"></a>
         <figcaption>ボードの小さな傾きに倍率を掛け、VRでは大きな傾きとして見せます。</figcaption>
       </figure>
       <figure class="fig-box">
-        <img src="img/fig2.jpg" alt="ボードの傾きをセンサーで測り、PCに送ってVRの機体の傾きに反映する構成図">
+        <a href="img/fig2.jpg" target="_blank" rel="noopener"><img src="img/fig2.jpg" alt="ボードの傾きをセンサーで測り、PCに送ってVRの機体の傾きに反映する構成図"></a>
         <figcaption>センサーで測った傾きを毎秒約100回PCへ送ります。Unityアプリが倍率を掛けて、Meta Quest 3に映します。</figcaption>
       </figure>
     </div>
@@ -1288,7 +1312,8 @@ h1, h2, h3 { text-wrap: balance; }
           <tbody>
             <tr><td>天板・補強板</td><td><span class="nb">直径1800 mm</span>・<span class="nb">厚さ30 mm</span>の円形バーチ合板と、下側の八角形補強板（<span class="nb">幅1300 mm</span>・<span class="nb">厚さ24 mm</span>）です。</td></tr>
             <tr><td>支点</td><td>半球状のバランストレーナー（BOSU Pro NexGen、<span class="nb">直径650 mm</span>）です。</td></tr>
-            <tr><td>センサー</td><td>SparkFun VR IMU Breakout（BNO086）とArduino Nano ESP32です。</td></tr>
+            <tr><td>センサー</td><td>SparkFun VR IMU Breakout（BNO086）です。</td></tr>
+            <tr><td>マイコン</td><td>Arduino Nano ESP32です。</td></tr>
           </tbody>
         </table>
         <p>左右の傾きはブロックとクッションで止め、前後も約4度に抑えました。</p>
@@ -1308,12 +1333,12 @@ h1, h2, h3 { text-wrap: balance; }
         <p>大学3年次の研究室の研修で始めたチーム制作です。途中でVRグライダーへ方針を変え、前後にだけ傾くボードを自作しました。</p>
       </article>
       <article class="craft-card craft-card--warm">
-        <h3>体験者の感想から、<span class="nb">酔いやすい矢印を外しました</span></h3>
+        <h3>体験者の感想を受けて、<span class="nb">ガイド矢印を外しました</span></h3>
         <p>次のリングを示す矢印は、酔いやすいという感想を受けて外しました。街の建物と影も減らし、動きを軽くしています。</p>
       </article>
       <article class="craft-card">
         <h3>展示で100人以上に<span class="nb">体験してもらいました</span></h3>
-        <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>と<a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">GLOBAL WEEK 2026</a>で展示しました。速度に合わせた風と音を加え、子ども向けのコースも用意しました。</p>
+        <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>と<a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">GLOBAL WEEK 2026</a>で展示しました。速度に合わせた風と音を加え、子ども向けモードも用意しました。</p>
       </article>
     </div>
 
@@ -1328,7 +1353,7 @@ h1, h2, h3 { text-wrap: balance; }
     <div class="two-col">
       <div class="info-box">
         <h3>論文・受賞</h3>
-        <p>いずれもチームでの発表であり、私は著者9名の1人です。</p>
+        <p>いずれもチームでの発表であり、私は著者9名の1人です。私（中野）の担当は<a href="https://gonakano.com/projects/vr-glider/" target="_blank" rel="noopener noreferrer">gonakano.com</a>で紹介しています。</p>
         <div class="pub-item">
           <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
           <span class="pub-venue">ACM VRST 2026 Demo（2026年11月、仙台）</span>
@@ -1359,7 +1384,7 @@ h1, h2, h3 { text-wrap: balance; }
 <footer class="site-footer">
   <div class="container">
     <p>VR作品のソースコードは研究室で管理しているため公開していません。</p>
-    <p>写真・VR画面・図：VRST 2026論文（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>、一部改変）　テレビの画像：番組制作側より提供　VR空間の素材：Skybox Series Free（Avionx）、Fantastic City Generator（MasterPixel3D）</p>
+    <p>写真・VR画面・図：<a href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">VRST 2026論文</a>のFigure 1・2（© 2026 the authors, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>、一部改変）　テレビの画像：番組制作側より提供　VR空間の素材：Skybox Series Free（Avionx）、Fantastic City Generator（MasterPixel3D）</p>
   </div>
 </footer>
 
@@ -2164,9 +2189,9 @@ async function mountSkyScene(root) {
 
   function syncControls() {
     const ready = Boolean(world && !failed);
-    slider.tabIndex = ready ? 0 : -1;
-    slider.setAttribute('aria-disabled', String(!ready));
-    tiltBtn.hidden = !ready || !coarse.matches || !tiltEvent || !window.isSecureContext;
+    slider.tabIndex = -1;
+    slider.setAttribute('aria-disabled', 'true');
+    tiltBtn.hidden = true;
     updateAutoBtn();
     syncAudioUI();
   }
@@ -2272,10 +2297,8 @@ async function mountSkyScene(root) {
     if (ev && ev.index >= 0 && ev.hit) {
       world.flash(ev.index, flight.time);
       if (soundRunning) audio.chime(ev.goal);
-      announce.textContent = ev.goal ? `ゴール（倍率 ${flight.gain}）` : `倍率 ${flight.gain}`;
-    } else if (ev && ev.index === -1) {
-      announce.textContent = '新しい周回（倍率 1）';
     }
+    // 自動のアニメーションだけなので、倍率の変化は読み上げない（12/08）
     updateReadout();
     try {
       world.render(flight, dt, elapsed, false);
@@ -2335,7 +2358,7 @@ async function mountSkyScene(root) {
 
   autoBtn.addEventListener('click', () => {
     if (motion.matches) {
-      showStatus('動きを減らす設定のため、自動飛行は止めています。倍率の点を押して傾きを試せます。');
+      showStatus('動きを減らす設定がオンのため、止めた画面で表示しています。');
       return;
     }
     userAutoPref = !userAutoPref;
@@ -2347,26 +2370,14 @@ async function mountSkyScene(root) {
       soundRequestId++;
       target = flight.input;
       pausedSettling = false;
-      showStatus('自動飛行を止めました。倍率の点を押して試せます。');
+      showStatus('');
     }
     updateAutoBtn();
     renderOnce();
     syncLoop();
   }, sig);
 
-  root.addEventListener('pointermove', e => {
-    if (e.pointerType !== 'mouse' || tiltEnabled || !world || failed) return;
-    if (root.dataset.input !== 'mouse') root.dataset.input = 'mouse';
-    if (motion.matches) {
-      const zone = slider.getBoundingClientRect();
-      if (e.clientY < zone.top || e.clientY > zone.bottom || e.clientX < zone.left || e.clientX > zone.right) return;
-      const next = Math.round(clampInput((0.5 - (e.clientY - zone.top) / Math.max(1, zone.height)) * 2 * MAX_INPUT) * 10) / 10;
-      if (Math.abs(next - target) >= 0.1) setInput(next);
-      return;
-    }
-    const rect = root.getBoundingClientRect();
-    setInput((0.5 - (e.clientY - rect.top) / Math.max(1, rect.height)) * 2 * MAX_INPUT);
-  }, sig);
+  // 12/08 本人の判断：カーソル・タッチ・キーでの操縦はなくし、自動のアニメーションだけにする
 
   slider.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch' || touch || tiltEnabled || !world || failed) return;
