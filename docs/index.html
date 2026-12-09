@@ -1501,7 +1501,9 @@ const COURSE = [
 ];
 const TO_RADIANS = Math.PI / 180;
 const START_HEIGHT = 19;
-const RESET_TIME = 1.4;
+// 1周の長さ。最後のリングの先で最初のリングへそのままつながる（12/09）
+const LAP_LEN = 450;
+const RIDGE_CYCLE = LAP_LEN * 4;
 const AUTO_DELAY = 4200;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const clampInput = v => clamp(v, -MAX_INPUT, MAX_INPUT);
@@ -1600,12 +1602,32 @@ class Flight {
   height = START_HEIGHT;
   distance = 0;
   cloudTravel = 0;
+  travel = 0;
   gateIndex = 0;
   gainStage = 0;
   time = 0;
   finish = 0;
 
   get gain() { return GAINS[Math.min(this.gainStage, GAINS.length - 1)]; }
+
+  // 次の周のリングも含めて、index番目に向かうリングを返す（最後の先は次の周の最初）
+  courseGate(index) {
+    const lap = Math.floor(index / COURSE.length);
+    const spec = COURSE[index % COURSE.length];
+    return { ...spec, distance: spec.distance + lap * LAP_LEN };
+  }
+
+  // 倍率が変わっても機体の傾きが飛ばないよう、ボードの傾きを合わせて変える
+  changeGain(stage) {
+    const before = this.gain;
+    this.gainStage = clamp(stage, 0, GAINS.length - 1);
+    const ratio = before / this.gain;
+    if (ratio === 1) return;
+    this.input = clampInput(this.input * ratio);
+    this.inputVelocity *= ratio;
+    if (this.autoTarget != null) this.autoTarget = clampInput(this.autoTarget * ratio);
+    this.pitch = this.input * this.gain * TO_RADIANS;
+  }
 
   setStaticPose(stageIndex, inputDeg) {
     const idx = clamp(stageIndex, 0, GAINS.length - 1);
@@ -1647,11 +1669,11 @@ class Flight {
 
   step(dt, manualInput) {
     this.time += dt;
-    const gate = COURSE[this.gateIndex];
-    let autoPitch = gate ? Math.atan2(gate.height - this.height, Math.max(10, gate.distance - this.distance)) : 0;
-    const nextGate = COURSE[this.gateIndex + 1];
-    const toGate = gate ? gate.distance - this.distance : Infinity;
-    if (gate && nextGate && toGate < AUTO_LOOKAHEAD) {
+    const gate = this.courseGate(this.gateIndex);
+    let autoPitch = Math.atan2(gate.height - this.height, Math.max(10, gate.distance - this.distance));
+    const nextGate = this.courseGate(this.gateIndex + 1);
+    const toGate = gate.distance - this.distance;
+    if (toGate < AUTO_LOOKAHEAD) {
       const w0 = 1 - toGate / AUTO_LOOKAHEAD;
       const w = w0 * w0 * (3 - 2 * w0);
       const nextPitch = Math.atan2(nextGate.height - gate.height, nextGate.distance - gate.distance);
@@ -1683,33 +1705,25 @@ class Flight {
     this.height = clamp(this.height + this.speed * slope * dt, 9.5, 45);
     this.distance += this.speed * Math.max(0.54, Math.cos(this.pitch)) * dt;
     this.cloudTravel += this.distance - prevD;
+    this.travel += this.distance - prevD;
 
-    if (gate && this.distance >= gate.distance) {
+    let ev = null;
+    if (this.gateIndex < COURSE.length && this.distance >= gate.distance) {
       const t = (gate.distance - prevD) / Math.max(0.0001, this.distance - prevD);
       const crossH = prevH + (this.height - prevH) * t;
       const hit = Math.abs(crossH - gate.height) <= gate.radius + 0.4;
       const index = this.gateIndex++;
-      if (hit) {
-        this.gainStage = Math.min(GAINS.length - 1, this.gainStage + 1);
-        this.pitch = this.input * this.gain * TO_RADIANS;
-      }
-      return { index, hit, goal: hit && index === COURSE.length - 1 };
+      if (hit) this.changeGain(this.gainStage + 1);
+      ev = { index, hit, goal: hit && index === COURSE.length - 1 };
     }
 
-    if (!gate) {
-      this.finish += dt;
-      if (this.finish >= RESET_TIME) {
-        this.distance = 0;
-        this.gateIndex = 0;
-        this.gainStage = 0;
-        this.height = START_HEIGHT;
-        this.finish = 0;
-        this.autoTarget = null;
-        this.pitch = this.input * this.gain * TO_RADIANS;
-        return { index: -1, hit: false, goal: false };
-      }
+    // 1周の終わり：位置はそのまま次の周へつなぎ、倍率だけ1に戻す（傾きは飛ばない）
+    if (this.distance >= LAP_LEN) {
+      this.distance -= LAP_LEN;
+      this.gateIndex = 0;
+      this.changeGain(0);
     }
-    return null;
+    return ev;
   }
 }
 
@@ -2014,6 +2028,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   const camOffset = new THREE.Vector3();
   const xAxis = new THREE.Vector3(1, 0, 0);
   const activeAmber = new THREE.Color('#ffb347');
+  const gateColor = new THREE.Color();
   let width = 0, height = 0, aspect = 1, wide = 0, quality = 1, activeCount = maxParticles;
   let sampleTime = 0, sampleFrames = 0;
   const pixelLimit = mobile ? 2.5 : 2;
@@ -2044,23 +2059,37 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     clouds.material.uniforms.travel.value = flight.cloudTravel + flight.time * 1.4;
 
     ranges.forEach(({ ridge, depth }, i) => {
-      ridge.position.z = -depth + flight.distance * (0.18 - i * 0.055);
+      ridge.position.z = -depth + (0.5 - 0.5 * Math.cos(flight.travel / RIDGE_CYCLE * Math.PI * 2)) * RIDGE_CYCLE * 0.25 * (0.18 - i * 0.055);
     });
 
     gates.forEach((g, i) => {
-      const z = flight.distance - COURSE[i].distance;
+      let z = flight.distance - COURSE[i].distance;
+      const passed = i < flight.gateIndex;
+      const behind = passed && z < rear + 7;
+      if (passed && !behind) z -= LAP_LEN;
       g.group.position.z = z;
       const flash = flight.time - g.flashTime;
-      const isActive = i === flight.gateIndex;
-      const opacity = i < flight.gateIndex ? Math.max(0, 1 - z / (rear + 7)) : isActive ? 0.96 : 0.34;
+      // 次に通るリングの強調は、手前のリングに近づくにつれて少しずつ移す（通過の瞬間に色が切り替わらない）
+      const cur = flight.gateIndex % COURSE.length;
+      let w = 0;
+      if (behind) w = 1;
+      else if (i === cur) w = 1;
+      else if (i === (cur + 1) % COURSE.length) {
+        const toCur = flight.courseGate(flight.gateIndex).distance - flight.distance;
+        w = 1 - THREE.MathUtils.smoothstep(toCur, 0, 30);
+      }
+      const ahead = -z;
+      const aheadFade = clamp((LAP_LEN - rear - 7 - ahead) / 80, 0, 1);
+      const base = 0.34 * aheadFade;
+      const opacity = behind ? Math.max(0, 1 - z / (rear + 7)) : base + (0.96 - base) * w;
       g.group.visible = opacity > 0 || (!reduced && flash < 0.65);
-      const col = isActive ? activeAmber : g.baseColor;
+      const col = gateColor.copy(g.baseColor).lerp(activeAmber, w);
       g.ring.material.color.copy(col);
       g.halo.material.color.copy(col);
       g.detailMat.color.copy(col);
       g.ring.material.opacity = opacity;
       g.detailMat.opacity = opacity * 0.85;
-      g.halo.material.opacity = opacity * (isActive ? 0.32 : 0.14);
+      g.halo.material.opacity = opacity * (0.14 + 0.18 * w);
       g.wave.visible = !reduced && flash < 0.65;
       if (g.wave.visible) {
         g.wave.scale.setScalar(1 + flash * 1.9);
