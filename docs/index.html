@@ -1110,6 +1110,34 @@ h1, h2, h3 { text-wrap: balance; }
 .tech-tags li { display: inline-block; }
 .sky-gains li { display: flex; }
 .sky-hud > div:first-child .sky-gains { margin-top: 4px; min-height: 26px; }
+
+/* ========== 12/09 並べ替え：受賞・テレビは下、最後にリンク ========== */
+.board-photo { margin: 4px 0 10px; }
+.award-card h3 { font-size: 1.08rem; }
+.link-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.link-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.link-list a { color: var(--sky-deep); font-weight: 700; text-underline-offset: 3px; }
+.link-list a::after { content: " ↗"; content: " ↗" / ""; font-weight: 400; }
+.link-list span { color: var(--muted); font-size: 0.84rem; }
+/* 12/09 本人：流し読みでも分かるよう短くする */
+.section { padding: clamp(1.6rem, 3vw, 2.3rem) 0; }
+.fig-grid { margin-bottom: 22px; }
+.system-cols { align-items: start; }
+.system-cols h3 + p { margin-bottom: 14px; }
+.board-photo { margin: 0; }
+.h3-note { margin-left: 10px; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+.spec-table { margin: 0 0 10px; }
+.spec-table td { padding-top: 5px; padding-bottom: 5px; font-size: 0.84rem; }
+.media-grid--tv { align-items: center; }
+.media-text { display: grid; gap: 18px; }
+.media-text .media-card { display: grid; gap: 6px; }
+.link-list li { padding: 8px 0; }
+@media (min-width: 821px) {
+  .link-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+}
+@media (max-width: 820px) {
+  .system-cols .board-photo { max-height: 260px; }
+}
 </style>
 </head>
 <body>
@@ -1124,11 +1152,9 @@ h1, h2, h3 { text-wrap: balance; }
       <div class="sky-copy">
         <h1 id="page-title">SKY HIGH!!!</h1>
         <p class="sky-lead">うつ伏せでボードに乗り、体の傾きで空を飛ぶチーム制作のVR作品です。ボードは約4度しか傾きませんが、VRの機体は最大80度まで傾きます。</p>
-        <ul class="sky-facts" aria-label="主な実績">
-          <li class="award">HIシンポジウム2026 優秀プレゼンテーション賞</li>
+        <ul class="sky-facts" aria-label="発表">
           <li>ACM VRST 2026 デモ発表</li>
-          <li>展示で100人以上が体験</li>
-          <li>NHK Eテレで紹介予定</li>
+          <li>ヒューマンインタフェースシンポジウム2026 発表</li>
         </ul>
         <div class="sky-links">
           <a class="button button--ghost" href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials" target="_blank" rel="noopener noreferrer">デモ動画（ACM論文ページ）</a>
@@ -1186,7 +1212,7 @@ h1, h2, h3 { text-wrap: balance; }
         <p class="sky-status" role="status" data-sky-status></p>
       </div>
 
-      <p class="sky-note">Web用に簡単に再現した画面です。実際の作品はUnityで作り、<span class="nb">Meta Quest 3</span>で動かしています。</p>
+      <p class="sky-note">Web用に簡単に再現した画面です（左右の動きは展示版のもの）。実際の作品はUnityで作り、<span class="nb">Meta Quest 3</span>で動かしています。</p>
     </div>
   </div>
 </header>
@@ -1194,10 +1220,11 @@ h1, h2, h3 { text-wrap: balance; }
 <nav class="site-nav" aria-label="ページ内の目次">
   <div class="container site-nav-inner">
     <a href="#compare">VR画面</a>
-    <a href="#media">体験とテレビ</a>
     <a href="#system">仕組み</a>
-    <a href="#story">工夫</a>
     <a href="#pub">論文</a>
+    <a href="#story">工夫</a>
+    <a href="#media">受賞とテレビ</a>
+    <a href="#links">リンク</a>
   </div>
 </nav>
 
@@ -1252,30 +1279,12 @@ h1, h2, h3 { text-wrap: balance; }
   </div>
 </section>
 
-<!-- 2. 実機のボード写真とテレビ紹介 -->
-<section class="section section--white" id="media">
-  <div class="container">
-    <h2 class="section-title">体験の様子とテレビ紹介</h2>
 
-    <div class="media-grid">
-      <article class="media-card">
-        <h3><span class="nb">直径1.8 mの円形ボードに</span><span class="nb">うつ伏せで乗ります</span></h3>
-        <img class="media-photo" src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けて2本のハンドルを握る体験者">
-        <p>2本のハンドルを握り、重心を前後に移して操縦します。</p>
-      </article>
 
-      <article class="media-card" id="tv">
-        <h3><span class="nb">NHK Eテレ「どえらい大学。」で</span><span class="nb">紹介されます</span></h3>
-        <img class="tv-photo" src="img/nhk_doerai_pr.png" alt="NHK Eテレ「どえらい大学。」の広報用画像。バランスボードにうつ伏せで乗りVRゴーグルで体験する様子、右上のモニターに映るVR内の街コース、「学生の挑戦だらけのH棟に潜入！」の文字が写っています。">
-        <p>RITSUMEIKAN GLOBAL WEEK 2026（11月）で取材を受けました。</p>
-        <div class="tv-schedule"><strong>放送予定：</strong><span class="nb">2026年12月12日（土）</span><span class="nb">20:30〜21:00</span><span class="nb">（NHK Eテレ）</span></div>
-      </article>
-    </div>
-  </div>
-</section>
 
-<!-- 3. 仕組み・バランスボード・VRアプリ -->
-<section class="section" id="system">
+
+<!-- 2. 仕組み・バランスボード -->
+<section class="section section--white" id="system">
   <div class="container">
     <h2 class="section-title">仕組みと装置</h2>
 
@@ -1290,38 +1299,65 @@ h1, h2, h3 { text-wrap: balance; }
       </figure>
     </div>
 
-    <div class="two-col">
+    <div class="two-col system-cols">
       <div class="info-box">
         <h3>小さな傾きで、<span class="nb">大きく傾いた感覚を</span></h3>
-        <p>急な角度をそのまま再現するには、ふつうはモーターで動く台が要ります。本作品では、体の傾きが実際より大きく感じられる「傾斜錯覚」を利用しました。</p>
-        <p>VRでは山・峡谷・街の3場面を約3分で飛びます。</p>
+        <p>急な角度をそのまま再現するには、ふつうはモーターで動く台が要ります。本作品では、体の傾きが実際より大きく感じられる「傾斜錯覚」を利用しました。VRでは山・峡谷・街の3場面を約3分で飛びます。</p>
+        <h3 id="board">前後にだけ傾く<span class="nb">バランスボード</span></h3>
+        <p>直径1.8 mの円形ボードにうつ伏せで乗り、2本のハンドルを握って重心を前後に移して操縦します。左右の傾きはブロックとクッションで止め、前後も約4度に抑えました。</p>
+        <table class="spec-table">
+          <tbody>
+            <tr><td>天板</td><td><span class="nb">直径1800 mm</span>・<span class="nb">厚さ30 mm</span>の円形バーチ合板（下に<span class="nb">幅1300 mm</span>・<span class="nb">厚さ24 mm</span>の八角形補強板）</td></tr>
+            <tr><td>支点</td><td>半球状のバランストレーナー（BOSU Pro NexGen、<span class="nb">直径650 mm</span>）</td></tr>
+            <tr><td>センサー</td><td>SparkFun VR IMU Breakout（BNO086）</td></tr>
+            <tr><td>マイコン</td><td>Arduino Nano ESP32</td></tr>
+          </tbody>
+        </table>
         <ul class="tech-tags" aria-label="主な使用技術">
           <li>Unity 2022.3</li>
           <li>C#</li>
           <li>Meta Quest 3</li>
-          <li>IMU（BNO086）</li>
-          <li>Arduino Nano ESP32</li>
           <li>WebSocket</li>
         </ul>
       </div>
 
-      <div class="info-box" id="board">
-        <h3>前後にだけ傾く<span class="nb">バランスボード</span></h3>
-        <table class="spec-table">
-          <thead><tr><th>部品</th><th>仕様</th></tr></thead>
-          <tbody>
-            <tr><td>天板・補強板</td><td><span class="nb">直径1800 mm</span>・<span class="nb">厚さ30 mm</span>の円形バーチ合板と、下側の八角形補強板（<span class="nb">幅1300 mm</span>・<span class="nb">厚さ24 mm</span>）です。</td></tr>
-            <tr><td>支点</td><td>半球状のバランストレーナー（BOSU Pro NexGen、<span class="nb">直径650 mm</span>）です。</td></tr>
-            <tr><td>センサー</td><td>SparkFun VR IMU Breakout（BNO086）です。</td></tr>
-            <tr><td>マイコン</td><td>Arduino Nano ESP32です。</td></tr>
-          </tbody>
-        </table>
-        <p>左右の傾きはブロックとクッションで止め、前後も約4度に抑えました。</p>
+      <div class="info-box">
+        <img class="media-photo board-photo" src="img/fig1b.jpg" alt="円形のバランスボードにうつ伏せで乗り、VRゴーグルを着けて2本のハンドルを握る体験者">
       </div>
     </div>
   </div>
 </section>
+<!-- 3. 論文・今後の課題 -->
+<section class="section" id="pub">
+  <div class="container">
+    <h2 class="section-title">論文と今後の課題</h2>
 
+    <div class="two-col">
+      <div class="info-box">
+        <h3>論文<span class="h3-note">いずれもチームでの発表</span></h3>
+        <div class="pub-item">
+          <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
+          <span class="pub-venue">ACM VRST 2026 Demo（2026年11月、仙台）</span>
+          <a class="pub-link" href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">doi.org/10.1145/3822517.3849972</a>
+          <details class="pub-authors"><summary>著者9名</summary>Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura</details>
+        </div>
+        <div class="pub-item">
+          <strong>SKY HIGH!!!：<span class="nb">腹臥位における</span><span class="nb">傾斜錯覚を利用した</span><span class="nb">VR飛行体験</span></strong>
+          <span class="pub-venue">ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）</span>
+          <details class="pub-authors"><summary>著者9名</summary>新美 秀人, 花光 天朗, 中野 剛, 吉田 悠誠, 渡部 綾一, 森田 磨里絵, 橋口 哲志, 柴田 史久, 木村 朝子</details>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <h3>今後の課題</h3>
+        <ul class="bullet-list">
+          <li>今の倍率は、機体の傾きと速度の両方を変えます。速度の影響を切り分けて、倍率が傾きの感じ方やVR酔いにどう効くかを調べることが今後の課題です。</li>
+          <li>傾斜錯覚がどの程度起きるかは、まだ実験で測っていません。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
 <!-- 4. 開発の工夫（3枚） -->
 <section class="section section--white" id="story">
   <div class="container">
@@ -1338,47 +1374,46 @@ h1, h2, h3 { text-wrap: balance; }
       </article>
       <article class="craft-card">
         <h3>展示で100人以上に<span class="nb">体験してもらいました</span></h3>
-        <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>と<a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">GLOBAL WEEK 2026</a>で展示しました。速度に合わせた風と音を加え、子ども向けモードも用意しました。</p>
+        <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>と<a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">GLOBAL WEEK 2026</a>で展示しました。展示版では左右にも曲がれるようにし、速度に合わせた風と音や子ども向けモードも加えました。</p>
       </article>
     </div>
 
   </div>
 </section>
-
-<!-- 5. 論文・受賞・今後の課題 -->
-<section class="section" id="pub">
+<!-- 5. 受賞とテレビ紹介 -->
+<section class="section" id="media">
   <div class="container">
-    <h2 class="section-title">論文と今後の課題</h2>
+    <h2 class="section-title">受賞とテレビ紹介</h2>
 
-    <div class="two-col">
-      <div class="info-box">
-        <h3>論文・受賞</h3>
-        <p>いずれもチームでの発表です。</p>
-        <div class="pub-item">
-          <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
-          <span class="pub-venue">ACM VRST 2026 Demo（2026年11月、仙台）</span>
-          <a class="pub-link" href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">doi.org/10.1145/3822517.3849972</a>
-          <details class="pub-authors"><summary>著者9名</summary>Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura</details>
-        </div>
-        <div class="pub-item">
-          <strong>SKY HIGH!!!：<span class="nb">腹臥位における</span><span class="nb">傾斜錯覚を利用した</span><span class="nb">VR飛行体験</span></strong>
-          <span class="pub-venue">ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）</span>
-          <span class="pub-award"><span class="award-inline">優秀プレゼンテーション賞</span>（審査員による選考、<a href="https://jp.his.gr.jp/symposium/award2026/" target="_blank" rel="noopener noreferrer">受賞者一覧</a>）</span>
-          <details class="pub-authors"><summary>著者9名</summary>新美 秀人, 花光 天朗, 中野 剛, 吉田 悠誠, 渡部 綾一, 森田 磨里絵, 橋口 哲志, 柴田 史久, 木村 朝子</details>
-        </div>
-      </div>
-
-      <div class="info-box">
-        <h3>今後の課題</h3>
-        <ul class="bullet-list">
-          <li>今の倍率は、機体の傾きと速度の両方を変えます。速度の影響を切り分けて、倍率が傾きの感じ方やVR酔いにどう効くかを調べることが今後の課題です。</li>
-          <li>傾斜錯覚がどの程度起きるかは、まだ実験で測っていません。</li>
-        </ul>
+    <div class="media-grid media-grid--tv">
+      <img class="tv-photo" src="img/nhk_doerai_pr.png" alt="NHK Eテレ「どえらい大学。」の広報用画像。バランスボードにうつ伏せで乗りVRゴーグルで体験する様子、右上のモニターに映るVR内の街コース、「学生の挑戦だらけのH棟に潜入！」の文字が写っています。">
+      <div class="media-text">
+        <article class="media-card award-card">
+          <h3><span class="nb">ヒューマンインタフェース</span><span class="nb">シンポジウム2026で</span><span class="nb award-inline">優秀プレゼンテーション賞</span></h3>
+          <p>2026年9月、岡山大学での発表です。審査員の選考で選ばれました。</p>
+        </article>
+        <article class="media-card" id="tv">
+          <h3><span class="nb">NHK Eテレ「どえらい大学。」で</span><span class="nb">紹介されます</span></h3>
+          <p>RITSUMEIKAN GLOBAL WEEK 2026（11月）で取材を受けました。</p>
+          <div class="tv-schedule"><strong>放送予定：</strong><span class="nb">2026年12月12日（土）</span><span class="nb">20:30〜21:00</span><span class="nb">（NHK Eテレ）</span></div>
+        </article>
       </div>
     </div>
   </div>
 </section>
-
+<!-- 6. リンク（ページの最後にまとめる） -->
+<section class="section section--white" id="links">
+  <div class="container">
+    <h2 class="section-title">リンク</h2>
+    <ul class="link-list">
+      <li><a href="https://dl.acm.org/doi/10.1145/3822517.3849972#supplementary-materials" target="_blank" rel="noopener noreferrer">デモ動画</a><span>ACM Digital Libraryの論文ページ</span></li>
+      <li><a href="https://doi.org/10.1145/3822517.3849972" target="_blank" rel="noopener noreferrer">論文（ACM VRST 2026 Demo）</a><span>doi.org/10.1145/3822517.3849972</span></li>
+      <li><a href="https://jp.his.gr.jp/symposium/award2026/" target="_blank" rel="noopener noreferrer">ヒューマンインタフェースシンポジウム2026 受賞者一覧</a><span>ヒューマンインタフェース学会</span></li>
+      <li><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a><span>立命館大学</span></li>
+      <li><a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">RITSUMEIKAN GLOBAL WEEK 2026</a><span>立命館大学</span></li>
+    </ul>
+  </div>
+</section>
 </main>
 
 <footer class="site-footer">
@@ -1499,6 +1534,15 @@ const COURSE = [
   { distance: 310, height: 14, radius: 5.6 },
   { distance: 408, height: 31, radius: 6.4 },
 ];
+// 左右の通り道（12/09 本人：展示版のように左右にも曲がる）。高い区間だけで左右へ振り、低いリングの前後は中央を飛ぶ
+// （道沿いのビルに翼がかからないように）。sin³の山にして、曲がり始めと終わりも傾きが急に変わらないようにする
+const LANE_BUMPS = [
+  { from: -10, to: 95, amp: 7 },
+  { from: 172, to: 268, amp: 8 },
+  { from: 350, to: 440, amp: -8 },
+];
+const BANK_BOOST = 0.6; // 曲がるときの機体の傾きを見やすく強める
+const BANK_SPRING = 4.5;
 const TO_RADIANS = Math.PI / 180;
 const START_HEIGHT = 19;
 // 1周の長さ。最後のリングの先で最初のリングへそのままつながる（12/09）
@@ -1512,6 +1556,20 @@ const CITY_ROAD = 3.6;
 const CITY_WALK = 5.6;
 const CITY_GROUND = -24;
 const CITY_PHASE = 450; // 開いたときに街の中から始まるようにずらす
+function laneAt(d) {
+  const p = ((d % LAP_LEN) + LAP_LEN) % LAP_LEN;
+  let x = 0, dx = 0, ddx = 0;
+  for (const b of LANE_BUMPS) {
+    // 周の境目をまたぐ山（fromが負）は、前の周の位置でも見る
+    const q = p > b.from && p < b.to ? p : p - LAP_LEN;
+    if (q <= b.from || q >= b.to) continue;
+    const k = Math.PI / (b.to - b.from), sn = Math.sin(k * (q - b.from)), cs = Math.cos(k * (q - b.from));
+    x += b.amp * sn * sn * sn;
+    dx += b.amp * 3 * sn * sn * cs * k;
+    ddx += b.amp * (6 * sn * cs * cs - 3 * sn * sn * sn) * k * k;
+  }
+  return { x, dx, ddx };
+}
 const riverX = v => 46 * Math.sin(v * Math.PI * 2 / CITY_P) + 16 * Math.sin(v * Math.PI * 4 / CITY_P + 1.3);
 const AUTO_DELAY = 4200;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -1616,13 +1674,17 @@ class Flight {
   gainStage = 0;
   time = 0;
   finish = 0;
+  x = 0;
+  heading = 0;
+  bank = 0;
+  bankVelocity = 0;
 
   get gain() { return GAINS[Math.min(this.gainStage, GAINS.length - 1)]; }
 
   // 次の周のリングも含めて、index番目に向かうリングを返す（最後の先は次の周の最初）
   courseGate(index) {
     const lap = Math.floor(index / COURSE.length);
-    const spec = COURSE[index % COURSE.length];
+    const spec = COURSE[((index % COURSE.length) + COURSE.length) % COURSE.length];
     return { ...spec, distance: spec.distance + lap * LAP_LEN };
   }
 
@@ -1638,6 +1700,20 @@ class Flight {
     this.pitch = this.input * this.gain * TO_RADIANS;
   }
 
+  // 横の位置・向き・曲がるときの傾き（バンク）。傾きはばねで滑らかに追う（dt=0ならその場で合わせる）
+  updateLateral(dt) {
+    const { x, dx, ddx } = laneAt(this.distance);
+    this.x = x;
+    this.heading = Math.atan(dx);
+    const target = -Math.atan(ddx * this.speed * this.speed / 9.8 * BANK_BOOST);
+    if (dt <= 0) { this.bank = target; this.bankVelocity = 0; return; }
+    const offset = this.bank - target;
+    const decay = Math.exp(-BANK_SPRING * dt);
+    const momentum = this.bankVelocity + BANK_SPRING * offset;
+    this.bank = target + (offset + momentum * dt) * decay;
+    this.bankVelocity = (this.bankVelocity - BANK_SPRING * momentum * dt) * decay;
+  }
+
   setStaticPose(stageIndex, inputDeg) {
     const idx = clamp(stageIndex, 0, GAINS.length - 1);
     this.gainStage = idx;
@@ -1651,6 +1727,7 @@ class Flight {
     this.distance = Math.max(0, gate.distance - 34);
     this.height = clamp(gate.height - Math.sin(this.pitch) * 14, 12, 38);
     this.finish = 0;
+    this.updateLateral(0);
   }
 
   setPoseInPlace(stageIndex, inputDeg) {
@@ -1732,6 +1809,7 @@ class Flight {
       this.gateIndex = 0;
       this.changeGain(0);
     }
+    this.updateLateral(dt);
     return ev;
   }
 }
@@ -2470,13 +2548,14 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
 
   function render(flight, dt, elapsed, reduced) {
     if (!width || !height) resize();
-    glider.position.y = flight.height;
-    glider.rotation.x = flight.pitch;
+    glider.position.set(flight.x, flight.height, 0);
+    glider.rotation.set(flight.pitch, -flight.heading, flight.bank, 'YXZ');
     const rear = THREE.MathUtils.clamp(16.5 / aspect, 19, 35);
     camOffset.set(-rear * 0.09, rear * THREE.MathUtils.lerp(0.2, 0.31, wide), rear);
     camOffset.applyAxisAngle(xAxis, flight.pitch);
-    camera.position.set(camOffset.x, flight.height + camOffset.y, camOffset.z);
-    camera.rotation.set(flight.pitch - THREE.MathUtils.lerp(0.11, 0.22, wide), -0.085, 0);
+    // カメラは機体の少し後ろから、曲がる向きへ遅れて付いていく
+    camera.position.set(flight.x - Math.sin(flight.heading) * rear * 0.7 + camOffset.x, flight.height + camOffset.y, camOffset.z);
+    camera.rotation.set(flight.pitch - THREE.MathUtils.lerp(0.11, 0.22, wide), -0.085 - flight.heading * 0.7, flight.bank * 0.16);
     sky.position.copy(camera.position);
     clouds.material.uniforms.travel.value = flight.cloudTravel;
     city.group.position.z = ((flight.cloudTravel % CITY_P) + CITY_P) % CITY_P - CITY_PHASE;
@@ -2492,6 +2571,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
       const behind = passed && z < rear + 7;
       if (passed && !behind) z -= LAP_LEN;
       g.group.position.z = z;
+      g.group.position.x = laneAt(COURSE[i].distance).x;
       const flash = flight.time - g.flashTime;
       // 次に通るリングの強調は、手前のリングに近づくにつれて少しずつ移す（通過の瞬間に色が切り替わらない）
       const cur = flight.gateIndex % COURSE.length;
