@@ -1353,7 +1353,7 @@ h1, h2, h3 { text-wrap: balance; }
     <div class="two-col">
       <div class="info-box">
         <h3>論文・受賞</h3>
-        <p>いずれもチームでの発表であり、私は著者9名の1人です。私（中野）の担当は<a href="https://gonakano.com/projects/vr-glider/" target="_blank" rel="noopener noreferrer">gonakano.com</a>で紹介しています。</p>
+        <p>いずれもチームでの発表です。</p>
         <div class="pub-item">
           <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
           <span class="pub-venue">ACM VRST 2026 Demo（2026年11月、仙台）</span>
@@ -1504,6 +1504,15 @@ const START_HEIGHT = 19;
 // 1周の長さ。最後のリングの先で最初のリングへそのままつながる（12/09）
 const LAP_LEN = 450;
 const RIDGE_CYCLE = LAP_LEN * 4;
+// 地面の街：進む向きに900ごとに同じ並び、うち560が街（川・道路・建物で共通）
+const CITY_P = 900;
+const CITY_LEN = 560;
+const CITY_BLOCK = 40;
+const CITY_ROAD = 3.6;
+const CITY_WALK = 5.6;
+const CITY_GROUND = -24;
+const CITY_PHASE = 450; // 開いたときに街の中から始まるようにずらす
+const riverX = v => 46 * Math.sin(v * Math.PI * 2 / CITY_P) + 16 * Math.sin(v * Math.PI * 4 / CITY_P + 1.3);
 const AUTO_DELAY = 4200;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const clampInput = v => clamp(v, -MAX_INPUT, MAX_INPUT);
@@ -1837,11 +1846,13 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   const cloudMat = new THREE.ShaderMaterial({
     uniforms: {
       travel: { value: 0 },
+      cityHalf: { value: mobile ? 150 : 215 },
       haze: { value: palette.horizon },
     },
     vertexShader: shaderVertex,
     fragmentShader: `
       uniform float travel;
+      uniform float cityHalf;
       uniform vec3 haze;
       varying vec3 vPosition;
       float hash(vec2 p) {
@@ -1877,13 +1888,60 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
         float field = smoothstep(0.58, 0.7, fbm(w * 0.035 + 9.0));
         grass = mix(grass, vec3(0.5, 0.58, 0.32), field * 0.4);
         grass *= 0.9 + fine * 0.2;
-        float rx = 46.0 * sin(w.y * 0.0062) + 16.0 * sin(w.y * 0.017 + 1.3);
+        // 川（街と同じ周期で曲がる）
+        float wy = w.y + ${CITY_PHASE.toFixed(1)};
+        float rx = 46.0 * sin(wy * ${(Math.PI * 2 / CITY_P).toFixed(8)}) + 16.0 * sin(wy * ${(Math.PI * 4 / CITY_P).toFixed(8)} + 1.3);
         float dist = abs(w.x - rx);
         float bank = 1.0 - smoothstep(9.0, 15.0, dist);
         float water = 1.0 - smoothstep(6.5, 8.0, dist);
-        vec3 col = mix(grass, vec3(0.55, 0.52, 0.42), bank * 0.8);
+        // 街の広がり：進む向きに周期で、一部が街。端はなだらかに野山へ
+        float u = mod(wy, ${CITY_P.toFixed(1)});
+        float city = smoothstep(0.0, 80.0, u) * (1.0 - smoothstep(${CITY_LEN.toFixed(1)} - 80.0, ${CITY_LEN.toFixed(1)}, u));
+        city *= 1.0 - smoothstep(cityHalf - 70.0, cityHalf, abs(w.x));
         vec3 river = mix(vec3(0.22, 0.45, 0.62), vec3(0.52, 0.72, 0.84), fine * 0.6);
-        col = mix(col, river, water);
+        vec3 countryCol = mix(grass, vec3(0.55, 0.52, 0.42), bank * 0.8);
+        countryCol = mix(countryCol, river, water);
+        vec3 col = countryCol;
+        // 線の太さ合わせ（fwidth）は分岐の外で計算する
+        float dx = abs(mod(w.x + ${(CITY_BLOCK / 2).toFixed(1)}, ${CITY_BLOCK.toFixed(1)}) - ${(CITY_BLOCK / 2).toFixed(1)});
+        float dz = abs(mod(u + ${(CITY_BLOCK / 2).toFixed(1)}, ${CITY_BLOCK.toFixed(1)}) - ${(CITY_BLOCK / 2).toFixed(1)});
+        float ax = abs(w.x);
+        float fwx = fwidth(dx) + 0.001, fwz = fwidth(dz) + 0.001;
+        if (city > 0.002) {
+          // 格子の道路・歩道・街区
+          float roadX = max(1.0 - smoothstep(${CITY_ROAD.toFixed(1)} - fwx, ${CITY_ROAD.toFixed(1)} + fwx, dx), 1.0 - smoothstep(6.0 - fwx, 6.0 + fwx, ax));
+          float roadZ = 1.0 - smoothstep(${CITY_ROAD.toFixed(1)} - fwz, ${CITY_ROAD.toFixed(1)} + fwz, dz);
+          float road = max(roadX, roadZ);
+          float walk = max(1.0 - smoothstep(${CITY_WALK.toFixed(1)} - fwx, ${CITY_WALK.toFixed(1)} + fwx, dx), 1.0 - smoothstep(${CITY_WALK.toFixed(1)} - fwz, ${CITY_WALK.toFixed(1)} + fwz, dz));
+          vec2 blockId = floor((vec2(w.x, u) + ${(CITY_BLOCK / 2).toFixed(1)}) / ${CITY_BLOCK.toFixed(1)});
+          float bh = fract(sin(dot(blockId, vec2(12.9898, 78.233))) * 43758.5453);
+          vec3 lot = mix(vec3(0.40, 0.40, 0.38), vec3(0.18, 0.22, 0.18), step(0.72, bh));
+          lot *= 0.92 + fine * 0.16;
+          vec3 street = mix(lot, vec3(0.42, 0.42, 0.37), walk);
+          vec3 asphalt = vec3(0.17, 0.17, 0.155) * (0.95 + fine * 0.1);
+          // 車線の線：大通りは黄色の中央線、ほかは白の破線。交差点の手前に横断歩道
+          float along = roadX * (1.0 - roadZ);
+          float across = roadZ * (1.0 - roadX);
+          float centerX = 1.0 - smoothstep(0.12, 0.12 + fwx * 1.5, ax < 6.0 ? ax : dx);
+          float dashZ = step(0.5, fract(u / 7.0));
+          float dashX = step(0.5, fract(w.x / 7.0));
+          float centerZ = 1.0 - smoothstep(0.12, 0.12 + fwz * 1.5, dz);
+          vec3 mark = ax < 6.0 ? vec3(0.85, 0.72, 0.25) : vec3(0.86);
+          float marks = along * centerX * (ax < 6.0 ? 1.0 : dashZ) + across * centerZ * dashX;
+          float zebra = along * step(${CITY_ROAD.toFixed(1)}, dz) * (1.0 - step(${(CITY_ROAD + 3).toFixed(1)}, dz)) * step(0.5, fract((ax < 6.0 ? w.x : dx) * 0.7));
+          zebra += across * step(${CITY_ROAD.toFixed(1)}, dx) * (1.0 - step(${(CITY_ROAD + 3).toFixed(1)}, dx)) * step(0.5, fract(u * 0.7));
+          vec3 roadCol = mix(asphalt, mark, clamp(marks, 0.0, 1.0) * 0.85);
+          roadCol = mix(roadCol, vec3(0.86), clamp(zebra, 0.0, 1.0) * 0.8);
+          // 遠くは線をならして、ちらつかないようにする
+          float lineFade = smoothstep(0.35, 1.0, max(fwx, fwz));
+          roadCol = mix(roadCol, asphalt * 1.08, lineFade);
+          vec3 cityCol = mix(street, roadCol, road);
+          // 街では石の護岸。道路は橋で川を渡る
+          float embank = 1.0 - smoothstep(8.0, 10.5, dist);
+          vec3 canal = mix(cityCol, vec3(0.56, 0.55, 0.5), embank);
+          canal = mix(canal, river, water * (1.0 - road));
+          col = mix(countryCol, canal, city);
+        }
         float d = distance(vPosition, cameraPosition);
         float fog = 1.0 - exp(-d * 0.0012);
         gl_FragColor = vec4(mix(col, haze, fog * 0.9), 1.0);
@@ -1892,6 +1950,255 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     `,
   });
   const clouds = new THREE.Mesh(cloudGeo, cloudMat);
+
+  // 2b. 街：箱の建物と屋上の段を1回の描画でまとめて出す（同じ並びを2組、地面の道路と同じ周期で流す）
+  const cityShared = { haze: { value: palette.horizon } };
+  const city = (() => {
+    const rand = (() => { let a = 20261209; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+    const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+    const half = mobile ? 150 : 215;
+    const mask = (u, x) => smooth(0, 80, u) * (1 - smooth(CITY_LEN - 80, CITY_LEN, u)) * (1 - smooth(half - 70, half, Math.abs(x)));
+    const colors = ['#8d9096', '#a7a9a6', '#c9c8c2', '#6e7782', '#b5aa9b', '#9da3a8', '#7d8288', '#3f4a57', '#8a5a44'];
+    const weights = [3, 3, 3, 2, 2, 2, 2, 1.4, 0.8];
+    const pick = () => { let r = rand() * weights.reduce((a, b) => a + b, 0); for (let i = 0; i < colors.length; i++) { r -= weights[i]; if (r <= 0) return colors[i]; } return colors[0]; };
+    const boxes = [];
+    const inner = CITY_BLOCK - 2 * CITY_WALK;
+    for (let bz = 0; bz < CITY_LEN / CITY_BLOCK; bz++) {
+      for (let bx = -Math.ceil(half / CITY_BLOCK); bx < Math.ceil(half / CITY_BLOCK); bx++) {
+        const cu = (bz + 0.5) * CITY_BLOCK, cx = (bx + 0.5) * CITY_BLOCK;
+        const m = mask(cu, cx);
+        if (m < 0.08) continue;
+        const near = Math.abs(cx) < 50;
+        const tower = !near && rand() < 0.14 * m;
+        const lots = tower ? [[0, 0, inner]] : [[-1, -1, inner / 2], [1, -1, inner / 2], [-1, 1, inner / 2], [1, 1, inner / 2]];
+        for (const [ox, oz, size] of lots) {
+          if (rand() > m * 0.92) continue;
+          const x = cx + ox * inner / 4, u = cu + oz * inner / 4;
+          if (Math.abs(x) < 9) continue;
+          if (Math.abs(x - riverX(u)) < 17) continue;
+          const sx = size * (0.62 + rand() * 0.3), sz = size * (0.62 + rand() * 0.3);
+          // 機体とリングの通り道（中央）は低く、外へ行くほど高いビル。街の端は低くする
+          const cap = near ? 20 : Math.abs(cx) < 110 ? 42 : 62;
+          const h = Math.min(cap, (6 + Math.pow(rand(), 1.6) * (tower ? 70 : 46)) * (0.35 + 0.65 * m));
+          const col = new THREE.Color(pick()).offsetHSL(0, 0, (rand() - 0.5) * 0.06);
+          boxes.push({ x, u, sx, sz, y: 0, h, col, w: Math.abs(cx) });
+          if (h > 14 && rand() < 0.5) {
+            const k = 0.45 + rand() * 0.25;
+            boxes.push({ x: x + (rand() - 0.5) * sx * 0.2, u: u + (rand() - 0.5) * sz * 0.2, sx: sx * k, sz: sz * k, y: h, h: 2 + rand() * 4, col: col.clone().multiplyScalar(0.9), w: Math.abs(cx), step: true });
+          }
+        }
+      }
+    }
+    // 中央に近いものを先に並べる（重いときは外側から減らす）
+    boxes.sort((a, b) => a.w - b.w);
+    const n = boxes.length;
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    geo.translate(0, 0.5, 0);
+    // 建物の面は平らなので、光は頂点で計算する（画素ごとの計算を減らして軽くする）
+    const sunV = new THREE.Vector3(14, 22, -18).normalize();
+    const rimV = new THREE.Vector3(-16, -6, 18).normalize();
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        haze: cityShared.haze,
+        sunDir: { value: sunV }, sunCol: { value: new THREE.Color('#fff6e6').multiplyScalar(2.6) },
+        rimDir: { value: rimV }, rimCol: { value: new THREE.Color('#cfe6ff').multiplyScalar(0.6) },
+        skyCol: { value: new THREE.Color('#eaf4ff').multiplyScalar(1.7) }, groundCol: { value: new THREE.Color('#6b8a52').multiplyScalar(1.7) },
+      },
+      vertexShader: `
+        uniform vec3 sunDir, sunCol, rimDir, rimCol, skyCol, groundCol;
+        varying vec3 vBase;
+        varying vec3 vBLocal;
+        varying vec3 vBNormal;
+        varying float vBSeed;
+        varying float vDist;
+        void main() {
+          vec3 bScale = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+          vBLocal = position * bScale;
+          vBNormal = normal;
+          vBSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+          vec3 irr = mix(groundCol, skyCol, 0.5 * normal.y + 0.5) + sunCol * max(dot(normal, sunDir), 0.0) + rimCol * max(dot(normal, rimDir), 0.0);
+          vBase = instanceColor * irr * 0.3183;
+          vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          vDist = length(mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 haze;
+        varying vec3 vBase;
+        varying vec3 vBLocal;
+        varying vec3 vBNormal;
+        varying float vBSeed;
+        varying float vDist;
+        void main() {
+          vec3 col = vBase * 0.92;
+          float side = 1.0 - step(0.5, abs(vBNormal.y));
+          vec2 fp = abs(vBNormal.x) > 0.5 ? vec2(vBLocal.z, vBLocal.y) : vec2(vBLocal.x, vBLocal.y);
+          float colW = mix(2.1, 3.6, vBSeed);
+          float floorH = mix(3.0, 3.6, fract(vBSeed * 7.3));
+          vec2 g = fp / vec2(colW, floorH);
+          vec2 c = fract(g);
+          float win = vBSeed > 0.62 ? step(0.32, c.y) * step(c.y, 0.86) : step(0.2, c.x) * step(c.x, 0.8) * step(0.3, c.y) * step(c.y, 0.86);
+          win *= step(3.4, vBLocal.y);
+          vec3 q = fract(vec3(floor(g).xyx + vBSeed * 17.0) * 0.1031);
+          q += dot(q, q.yzx + 33.33);
+          float lit = fract((q.x + q.y) * q.z);
+          vec3 glass = mix(vec3(0.17, 0.21, 0.27), vec3(0.45, 0.58, 0.7), step(0.72, lit) * 0.35);
+          glass *= 0.55 + 0.45 * clamp(dot(vBase, vec3(0.6)), 0.0, 1.4);
+          float aa = smoothstep(0.14, 0.45, max(fwidth(g.x), fwidth(g.y)));
+          win = mix(win, 0.4, aa);
+          col = mix(col, glass, win * side * 0.7);
+          col *= mix(0.62, 1.0, smoothstep(0.0, 5.0, vBLocal.y));
+          col *= 1.0 - step(0.5, vBNormal.y) * 0.16;
+          gl_FragColor = vec4(col, 1.0);
+          #include <tonemapping_fragment>
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, (1.0 - exp(-vDist * 0.0012)) * 0.9);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    const mesh = new THREE.InstancedMesh(geo, mat, n * 2);
+    const shadowGeo = new THREE.PlaneGeometry(1, 1);
+    shadowGeo.rotateX(-Math.PI / 2);
+    const shadowMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      uniforms: { haze: cityShared.haze },
+      vertexShader: `
+        varying vec2 vUv;
+        varying float vDist;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          vDist = length(mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        varying float vDist;
+        void main() {
+          float a = smoothstep(0.0, 0.22, vUv.x) * smoothstep(1.0, 0.78, vUv.x) * smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.78, vUv.y);
+          float fade = 1.0 - (1.0 - exp(-vDist * 0.0012)) * 0.9;
+          gl_FragColor = vec4(0.04, 0.06, 0.07, 0.34 * a * fade);
+        }
+      `,
+    });
+    const shadows = new THREE.InstancedMesh(shadowGeo, shadowMat, n * 2);
+    // 太陽（右手前の上）と逆向きに、高さに比例した影を地面に置く（リアルタイムの影は使わない）
+    const sunDir = new THREE.Vector3(14, 22, -18).normalize();
+    const sh = { x: -sunDir.x / sunDir.y, z: -sunDir.z / sunDir.y };
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
+    let si = 0;
+    for (let copy = 0; copy < 2; copy++) {
+      boxes.forEach((b, i) => {
+        const z = b.u - CITY_P * copy;
+        const idx = i * 2 + copy;
+        m4.compose(pos.set(b.x, CITY_GROUND + b.y, z), q, scl.set(b.sx, b.h, b.sz));
+        mesh.setMatrixAt(idx, m4);
+        mesh.setColorAt(idx, b.col);
+        const top = b.y + b.h;
+        const vx = sh.x * top * 0.55, vz = sh.z * top * 0.55;
+        m4.compose(pos.set(b.x + vx / 2, CITY_GROUND + 0.05, z + vz / 2), q, scl.set(b.sx + Math.abs(vx) + 3, 1, b.sz + Math.abs(vz) + 3));
+        shadows.setMatrixAt(idx, m4);
+      });
+    }
+    mesh.frustumCulled = false;
+    shadows.frustumCulled = false;
+    shadows.renderOrder = -1;
+    const group = new THREE.Group();
+    group.add(shadows, mesh);
+    const levels = [1, 0.6, 0.35];
+    let level = 0;
+    return {
+      group, count: n,
+      setLevel(next) {
+        level = clamp(next, 0, levels.length - 1);
+        const c = Math.round(n * levels[level]) * 2;
+        mesh.count = c;
+        shadows.count = c;
+        return level;
+      },
+      get level() { return level; },
+      maxLevel: levels.length - 1,
+    };
+  })();
+  if (mobile) city.setLevel(1);
+
+  // 2c. 横の山：街の区間は谷が広く、野山の区間は狭い峡谷。街と同じ周期で流れる
+  const sideMountains = (() => {
+    const nx = mobile ? 18 : 26, nz = mobile ? 96 : 150;
+    const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+    const cityness = u => smooth(0, 80, u) * (1 - smooth(CITY_LEN - 80, CITY_LEN, u));
+    const TAU = Math.PI * 2 / CITY_P;
+    const height = (ax, u, side) => {
+      const uu = ((u % CITY_P) + CITY_P) % CITY_P;
+      const edge = 95 + (mobile ? 70 : 115) * cityness(uu);
+      const d = ax - edge;
+      if (d < -12) return -6;
+      const n = 0.5 + 0.3 * Math.sin(u * TAU * 3 + side * 1.7 + ax * 0.012) + 0.2 * Math.sin(u * TAU * 7 + 2.1 + ax * 0.03 + side)
+        + 0.06 * Math.sin(u * TAU * 11 + ax * 0.05 - side * 0.8);
+      return -6 + smooth(-12, 90, d) * (24 + 46 * n) + Math.max(0, d) * 0.07;
+    };
+    const geo = new THREE.BufferGeometry();
+    const pos = [], col = [], idx = [];
+    const low = new THREE.Color('#4d6b3b'), forest = new THREE.Color('#3a5532'), rock = new THREE.Color('#7d8578');
+    for (const side of [-1, 1]) {
+      const base = pos.length / 3;
+      for (let j = 0; j <= nz; j++) {
+        const u = CITY_P - (j / nz) * CITY_P * 2;
+        for (let i = 0; i <= nx; i++) {
+          const ax = 80 + Math.pow(i / nx, 1.35) * 520;
+          const h = height(ax, u, side);
+          pos.push(side * ax, CITY_GROUND + h, u);
+          const c = low.clone().lerp(forest, smooth(10, 45, h)).lerp(rock, smooth(55, 105, h));
+          col.push(c.r, c.g, c.b);
+        }
+      }
+      for (let j = 0; j < nz; j++) {
+        for (let i = 0; i < nx; i++) {
+          const a = base + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
+          if (side > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+        }
+      }
+    }
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { haze: cityShared.haze, sunDir: { value: new THREE.Vector3(14, 22, -18).normalize() } },
+      vertexShader: `
+        attribute vec3 color;
+        uniform vec3 sunDir;
+        varying vec3 vCol;
+        varying float vDist;
+        void main() {
+          vec3 n = normalize(normal);
+          float lambert = max(dot(n, sunDir), 0.0);
+          vCol = color * (0.5 + 0.55 * lambert + 0.1 * n.y);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vDist = length(mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 haze;
+        varying vec3 vCol;
+        varying float vDist;
+        void main() {
+          gl_FragColor = vec4(mix(vCol, haze, (1.0 - exp(-vDist * 0.0011)) * 0.85), 1.0);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    return mesh;
+  })();
+  city.group.add(sideMountains);
 
   // 3. Deeper layered mountain silhouettes
   function makeRidge(depth, seed, base, amp, tint) {
@@ -1931,75 +2238,149 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   }
 
   // 4. Lofted 3D glider with high-contrast fuselage & amber accents
-  function loft(sections) {
+
+  const glider = new THREE.Group();
+  // なめらかな面（頂点を共有して法線をならす）
+  function loftSmooth(sections, cap = true) {
     const verts = sections.flat(2);
     const edges = sections[0].length;
     const idx = [];
     for (let r = 1; r < sections.length; r++) {
       for (let c = 0; c < edges; c++) {
-        const a = (r - 1) * edges + c;
-        const b = (r - 1) * edges + (c + 1) % edges;
+        const a = (r - 1) * edges + c, b = (r - 1) * edges + (c + 1) % edges;
         idx.push(a, b, a + edges, b, b + edges, a + edges);
       }
     }
-    for (let i = 1; i < edges - 1; i++) {
+    if (cap) {
       const end = verts.length / 3 - edges;
-      idx.push(0, i + 1, i, end, end + i, end + i + 1);
+      for (let i = 1; i < edges - 1; i++) idx.push(0, i + 1, i, end, end + i, end + i + 1);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
     geo.setIndex(idx);
-    const faces = geo.toNonIndexed();
-    faces.computeVertexNormals();
-    geo.dispose();
-    return faces;
+    geo.computeVertexNormals();
+    return geo;
+  }
+  const wingMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.05, side: THREE.DoubleSide });
+  const podMat = new THREE.MeshStandardMaterial({ color: '#d9dbdc', roughness: 0.35, metalness: 0.15 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#263240', roughness: 0.5, metalness: 0.3 });
+  const jacketMat = new THREE.MeshStandardMaterial({ color: '#33506b', roughness: 0.75 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: '#2b3440', roughness: 0.8 });
+  const helmetMat = new THREE.MeshStandardMaterial({ color: '#ece7dc', roughness: 0.35, metalness: 0.05 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#e2b896', roughness: 0.7 });
+
+  // 翼：細長い1枚翼。前縁は後ろへ流れ、翼端は細く反り上がる。断面は翼型（厚さ約1割）
+  const SPAN = [0, 0.8, 2.0, 3.4, 4.6, 5.6, 6.25, 6.6];
+  const LE = [-1.05, -1.03, -0.93, -0.76, -0.55, -0.32, -0.12, 0.04];
+  const TE = [0.66, 0.66, 0.63, 0.58, 0.51, 0.42, 0.3, 0.2];
+  const DIH = [0, 0.02, 0.07, 0.14, 0.25, 0.4, 0.57, 0.7];
+  const CHORD_T = [0, 0.02, 0.07, 0.16, 0.3, 0.48, 0.66, 0.84, 1];
+  const thick = t => 0.6 * (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1036 * t ** 4);
+  const camber = t => 0.035 * Math.sin(Math.PI * t);
+  const wingSections = [], wingColors = [];
+  const cWhite = new THREE.Color('#f7f5ef'), cGrey = new THREE.Color('#cfd3d8'), cUnder = new THREE.Color('#dfe2e4'), cAccent = new THREE.Color('#e9893a');
+  SPAN.forEach((x, k) => {
+    const chord = TE[k] - LE[k];
+    const sec = [];
+    const top = CHORD_T.map(t => [x, DIH[k] + (camber(t) + thick(t) * 0.5) * chord * (k === SPAN.length - 1 ? 0.4 : 1), LE[k] + t * chord]);
+    const bot = CHORD_T.slice(1, -1).reverse().map(t => [x, DIH[k] + (camber(t) - thick(t) * 0.5) * chord * (k === SPAN.length - 1 ? 0.4 : 1), LE[k] + t * chord]);
+    sec.push(...top, ...bot);
+    wingSections.push(sec);
+    top.forEach((_, i) => {
+      const t = CHORD_T[i];
+      const c = (t > 0.8 && x > 1.6 && x < 5.9) ? cGrey : cWhite;
+      wingColors.push(...((x > 5.75 && x < 5.95) ? cAccent : c).toArray());
+    });
+    bot.forEach(() => wingColors.push(...cUnder.toArray()));
+  });
+  const wingGeo = loftSmooth(wingSections);
+  wingGeo.setAttribute('color', new THREE.Float32BufferAttribute(wingColors, 3));
+  for (const dir of [-1, 1]) {
+    const half = new THREE.Mesh(wingGeo, wingMat);
+    half.scale.x = dir;
+    glider.add(half);
   }
 
-  const glider = new THREE.Group();
-  const whiteMat = new THREE.MeshStandardMaterial({ color: '#f6f4ee', roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide });
-  const greyMat = new THREE.MeshStandardMaterial({ color: '#b9bdc2', roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide });
-  const riderMat = new THREE.MeshStandardMaterial({ color: '#2b3f5c', roughness: 0.7, metalness: 0.0 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: '#e7c3a0', roughness: 0.7, metalness: 0.0 });
+  // 翼の下の細い胴（前に小さな吸気口）と、翼につなぐ支柱
+  const ellipse = (z, w, h, yc) => Array.from({ length: 12 }, (_, i) => {
+    const th = i / 12 * Math.PI * 2;
+    return [Math.cos(th) * w, yc + Math.sin(th) * h, z];
+  });
+  const POD = [[-2.05, 0.02, 0.02], [-1.95, 0.13, 0.12], [-1.7, 0.21, 0.18], [-1.1, 0.26, 0.22], [-0.2, 0.25, 0.21], [0.7, 0.2, 0.17], [1.4, 0.11, 0.1], [1.75, 0.03, 0.03]];
+  glider.add(new THREE.Mesh(loftSmooth(POD.map(([z, w, h]) => ellipse(z, w, h, -0.42))), podMat));
+  const intake = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 8, 20), darkMat);
+  intake.position.set(0, -0.42, -1.93);
+  glider.add(intake);
+  const limb = (a, b, r, mat) => {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+    const len = va.distanceTo(vb);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 4, 10), mat);
+    m.position.copy(va).add(vb).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+    glider.add(m);
+    return m;
+  };
+  limb([0, -0.2, -0.75], [0, -0.02, -0.75], 0.035, darkMat);
+  limb([0, -0.2, 0.35], [0, -0.02, 0.35], 0.035, darkMat);
 
-  // 細長い1枚の翼（全翼の滑空機）。翼端に向かって細くなり、少し反り上がる
-  const airfoil = (x, h, front, back, thick) => [
-    [x, h, front], [x, h + thick, front * 0.7 + back * 0.3],
-    [x, h, back], [x, h - thick * 0.45, front * 0.7 + back * 0.3],
-  ];
-  const wing = loft([
-    airfoil(0, 0.0, -1.05, 0.85, 0.15), airfoil(1.6, 0.06, -0.92, 0.78, 0.13),
-    airfoil(3.6, 0.2, -0.66, 0.66, 0.09), airfoil(5.4, 0.42, -0.34, 0.5, 0.06),
-    airfoil(6.5, 0.7, -0.02, 0.34, 0.03),
-  ]);
-  for (const dir of [-1, 1]) {
-    const panel = new THREE.Mesh(wing, whiteMat);
-    panel.scale.x = dir;
-    glider.add(panel);
+  // 翼の上に腹ばいで乗る人（ハンドルを握る）
+  const topY = 0.1;
+  limb([0, topY + 0.2, 0.42], [0, topY + 0.24, -0.38], 0.2, jacketMat);           // 胴
+  limb([-0.11, topY + 0.15, 0.55], [-0.13, topY + 0.13, 1.35], 0.105, pantsMat);   // 脚
+  limb([0.11, topY + 0.15, 0.55], [0.13, topY + 0.13, 1.35], 0.105, pantsMat);
+  limb([-0.13, topY + 0.13, 1.38], [-0.13, topY + 0.24, 1.48], 0.07, darkMat);     // 靴
+  limb([0.13, topY + 0.13, 1.38], [0.13, topY + 0.24, 1.48], 0.07, darkMat);
+  for (const sx of [-1, 1]) {
+    limb([sx * 0.2, topY + 0.32, -0.32], [sx * 0.28, topY + 0.2, -0.72], 0.06, jacketMat); // 上腕
+    limb([sx * 0.28, topY + 0.2, -0.72], [sx * 0.3, topY + 0.12, -1.0], 0.05, jacketMat);  // 前腕
   }
-  // 翼の下の小さな胴
-  const bodySec = [[-1.7, 0.03, 0.03], [-1.25, 0.2, 0.15], [-0.4, 0.27, 0.2],
-    [0.6, 0.22, 0.17], [1.3, 0.04, 0.05]];
-  const pod = loft(bodySec.map(([z, w, h]) => Array.from({ length: 8 }, (_, i) => {
-    const th = i * Math.PI / 4;
-    return [Math.cos(th) * w, Math.sin(th) * h - 0.22, z];
-  })));
-  glider.add(new THREE.Mesh(pod, greyMat));
-  // 翼の上に腹ばいで乗る人
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.95, 4, 10), riderMat);
-  torso.rotation.x = Math.PI / 2;
-  torso.position.set(0, 0.32, 0.25);
-  const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.9, 4, 8), riderMat);
-  legs.rotation.x = Math.PI / 2 - 0.08;
-  legs.position.set(0, 0.28, 1.35);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), skinMat);
-  head.position.set(0, 0.42, -0.55);
-  glider.add(torso, legs, head);
-  for (const dir of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.5, 3, 6), riderMat);
-    arm.rotation.x = Math.PI / 2 + 0.25;
-    arm.position.set(dir * 0.26, 0.24, -0.45);
-    glider.add(arm);
-  }
+  limb([-0.42, topY + 0.1, -1.03], [0.42, topY + 0.1, -1.03], 0.025, darkMat);    // ハンドル
+  limb([-0.25, topY + 0.1, -1.03], [-0.25, 0.0, -0.98], 0.02, darkMat);
+  limb([0.25, topY + 0.1, -1.03], [0.25, 0.0, -0.98], 0.02, darkMat);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), skinMat);
+  head.position.set(0, topY + 0.42, -0.6);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.168, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), helmetMat);
+  helmet.position.copy(head.position);
+  helmet.rotation.x = -0.5;
+  const goggles = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 6, 18, Math.PI * 0.9), darkMat);
+  goggles.position.set(0, topY + 0.44, -0.66);
+  goggles.rotation.set(-0.35, 0, Math.PI * 0.05);
+  glider.add(head, helmet, goggles);
+
+  // 部品を材質ごとに1つの形へまとめ、描画の回数を減らす（見た目は同じ）
+  (() => {
+    glider.updateMatrixWorld(true);
+    const byMat = new Map();
+    glider.children.slice().forEach(mesh => {
+      const g = (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone());
+      g.applyMatrix4(mesh.matrix);
+      if (mesh.matrix.determinant() < 0) {
+        // 左右反転した部品は三角形の向きも戻す（裏表が逆にならないように）
+        Object.values(g.attributes).forEach(attr => {
+          const a = attr.array, n = attr.itemSize;
+          for (let t = 0; t < attr.count; t += 3) {
+            for (let k = 0; k < n; k++) { const i1 = (t + 1) * n + k, i2 = (t + 2) * n + k; const tmp = a[i1]; a[i1] = a[i2]; a[i2] = tmp; }
+          }
+        });
+      }
+      if (!byMat.has(mesh.material)) byMat.set(mesh.material, []);
+      byMat.get(mesh.material).push(g);
+      glider.remove(mesh);
+    });
+    byMat.forEach((list, mat) => {
+      const keys = mat.vertexColors ? ['position', 'normal', 'color'] : ['position', 'normal'];
+      const merged = new THREE.BufferGeometry();
+      keys.forEach(k => {
+        const size = list[0].attributes[k].itemSize;
+        const total = list.reduce((n, g) => n + g.attributes[k].array.length, 0);
+        const arr = new Float32Array(total);
+        let o = 0;
+        list.forEach(g => { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; g.dispose(); });
+        merged.setAttribute(k, new THREE.BufferAttribute(arr, size));
+      });
+      glider.add(new THREE.Mesh(merged, mat));
+    });
+  })();
 
   // 5. High-contrast rings
   const gates = COURSE.map((spec, index) => {
@@ -2064,7 +2445,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   sun.position.set(14, 22, -18);
   const rim = new THREE.DirectionalLight('#cfe6ff', 0.6);
   rim.position.set(-16, -6, 18);
-  scene.add(sky, clouds, glider, fill, sun, rim, particles, ...ranges.map(r => r.ridge), ...gates.map(g => g.group));
+  scene.add(sky, clouds, city.group, glider, fill, sun, rim, particles, ...ranges.map(r => r.ridge), ...gates.map(g => g.group));
 
   const camOffset = new THREE.Vector3();
   const xAxis = new THREE.Vector3(1, 0, 0);
@@ -2098,6 +2479,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     camera.rotation.set(flight.pitch - THREE.MathUtils.lerp(0.11, 0.22, wide), -0.085, 0);
     sky.position.copy(camera.position);
     clouds.material.uniforms.travel.value = flight.cloudTravel;
+    city.group.position.z = ((flight.cloudTravel % CITY_P) + CITY_P) % CITY_P - CITY_PHASE;
     skyMat.uniforms.drift.value = flight.cloudTravel * 0.0006 + flight.time * 0.004;
 
     ranges.forEach(({ ridge, depth }, i) => {
@@ -2167,6 +2549,9 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
           quality = Math.max(0.75, quality * 0.88);
           activeCount = Math.round(maxParticles * quality);
           resize();
+        } else if (sampleFrames / sampleTime < 28 && city.level < city.maxLevel) {
+          // 画素を落としても重いときは、外側の建物から減らす
+          city.setLevel(city.level + 1);
         }
         sampleTime = 0;
         sampleFrames = 0;
