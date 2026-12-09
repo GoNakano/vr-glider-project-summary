@@ -1488,7 +1488,10 @@ h1, h2, h3 { text-wrap: balance; }
 /* ===== 4. Interactive 3D Sky Hero (Three.js ES Module) ===== */
 const GAINS = [1, 5, 10, 15, 20];
 const MAX_INPUT = 4;
-const CRUISE_SPEED = 36;
+const CRUISE_SPEED = 24;
+const AUTO_SPRING = 4;
+const AUTO_TARGET_TAU = 0.6;
+const AUTO_LOOKAHEAD = 35;
 const COURSE = [
   { distance: 58, height: 23, radius: 5.8 },
   { distance: 134, height: 13, radius: 5.5 },
@@ -1591,6 +1594,7 @@ class SkyAudio {
 class Flight {
   input = 0;
   inputVelocity = 0;
+  autoTarget = null;
   pitch = 0;
   speed = CRUISE_SPEED;
   height = START_HEIGHT;
@@ -1609,6 +1613,7 @@ class Flight {
     this.gateIndex = idx;
     this.input = clampInput(inputDeg);
     this.inputVelocity = 0;
+    this.autoTarget = null;
     this.pitch = this.input * this.gain * TO_RADIANS;
     this.speed = CRUISE_SPEED;
     const gate = COURSE[this.gateIndex] || COURSE[0];
@@ -1621,6 +1626,7 @@ class Flight {
     this.gainStage = clamp(stageIndex, 0, GAINS.length - 1);
     this.input = clampInput(inputDeg);
     this.inputVelocity = 0;
+    this.autoTarget = null;
     this.pitch = this.input * this.gain * TO_RADIANS;
   }
 
@@ -1642,14 +1648,31 @@ class Flight {
   step(dt, manualInput) {
     this.time += dt;
     const gate = COURSE[this.gateIndex];
-    const autoPitch = gate ? Math.atan2(gate.height - this.height, Math.max(10, gate.distance - this.distance)) : 0;
-    const targetVal = manualInput ?? clampInput(autoPitch / TO_RADIANS / this.gain);
+    let autoPitch = gate ? Math.atan2(gate.height - this.height, Math.max(10, gate.distance - this.distance)) : 0;
+    const nextGate = COURSE[this.gateIndex + 1];
+    const toGate = gate ? gate.distance - this.distance : Infinity;
+    if (gate && nextGate && toGate < AUTO_LOOKAHEAD) {
+      const w0 = 1 - toGate / AUTO_LOOKAHEAD;
+      const w = w0 * w0 * (3 - 2 * w0);
+      const nextPitch = Math.atan2(nextGate.height - gate.height, nextGate.distance - gate.distance);
+      autoPitch = autoPitch * (1 - w) + nextPitch * w;
+    }
+    let targetVal;
+    if (manualInput != null) {
+      targetVal = manualInput;
+      this.autoTarget = null;
+    } else {
+      const rawTarget = clampInput(autoPitch / TO_RADIANS / this.gain);
+      if (this.autoTarget == null) this.autoTarget = rawTarget;
+      this.autoTarget += (rawTarget - this.autoTarget) * (1 - Math.exp(-dt / AUTO_TARGET_TAU));
+      targetVal = this.autoTarget;
+    }
 
     const offset = this.input - targetVal;
-    const decay = Math.exp(-9 * dt);
-    const momentum = this.inputVelocity + 9 * offset;
+    const decay = Math.exp(-AUTO_SPRING * dt);
+    const momentum = this.inputVelocity + AUTO_SPRING * offset;
     this.input = clampInput(targetVal + (offset + momentum * dt) * decay);
-    this.inputVelocity = (this.inputVelocity - 9 * momentum * dt) * decay;
+    this.inputVelocity = (this.inputVelocity - AUTO_SPRING * momentum * dt) * decay;
     this.pitch = this.input * this.gain * TO_RADIANS;
 
     const slope = Math.sin(this.pitch);
@@ -1681,6 +1704,7 @@ class Flight {
         this.gainStage = 0;
         this.height = START_HEIGHT;
         this.finish = 0;
+        this.autoTarget = null;
         this.pitch = this.input * this.gain * TO_RADIANS;
         return { index: -1, hit: false, goal: false };
       }
