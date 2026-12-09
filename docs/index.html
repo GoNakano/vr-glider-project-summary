@@ -1132,6 +1132,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .media-text { display: grid; gap: 18px; }
 .media-text .media-card { display: grid; gap: 6px; }
 .link-list li { padding: 8px 0; }
+/* 12/09 本人「音量ボタンと再生ボタンの位置がずれている」：隠した文字が格子の1行を取り、アイコンが上へずれていた。アイコンを円の中心に固定する */
+.sky-actions button { position: relative; }
+.sky-actions button::before { position: absolute; inset: 0; margin: auto; }
 /* 12/09 本人：「作品と研究」と「展示・受賞・テレビ」をはっきり分ける。大見出し＋太い線＋余白 */
 .part-head { padding: clamp(2rem, 4vw, 3rem) 0 0; }
 .part-head .container { padding-top: 14px; border-top: 5px solid var(--sky-deep); }
@@ -2252,7 +2255,10 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
 
   // 2c. 横の山：街の区間は谷が広く、野山の区間は狭い峡谷。街と同じ周期で流れる
   const sideMountains = (() => {
-    const nx = mobile ? 18 : 26, nz = mobile ? 96 : 150;
+    // 12/09 本人「ちょくちょく山が透けている」：帯の前の端が450 m先まで来て、ふたのない断面が見えていた。
+    // 帯を前へ伸ばし（端は常に約1700 m以上先）、遠くは空の色に溶かす。点の間隔は900を割り切る値（巻き戻しで形が動かない）
+    const step = mobile ? 22.5 : 15, U0 = 555, U1 = -2160;
+    const nx = mobile ? 18 : 26, nz = Math.round((U0 - U1) / step);
     const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
     const cityness = u => smooth(0, 80, u) * (1 - smooth(CITY_LEN - 80, CITY_LEN, u));
     const TAU = Math.PI * 2 / CITY_P;
@@ -2271,7 +2277,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     for (const side of [-1, 1]) {
       const base = pos.length / 3;
       for (let j = 0; j <= nz; j++) {
-        const u = CITY_P - (j / nz) * CITY_P * 2;
+        const u = U0 - j * step;
         for (let i = 0; i <= nx; i++) {
           const ax = 80 + Math.pow(i / nx, 1.35) * 520;
           const h = height(ax, u, side);
@@ -2283,7 +2289,8 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
       for (let j = 0; j < nz; j++) {
         for (let i = 0; i < nx; i++) {
           const a = base + j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
-          if (side > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c);
+          // 谷の内側（機体の側）が表になる向き。12/09まで逆向きで、裏側だけが半透明の板のように見えていた
+          if (side > 0) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
         }
       }
     }
@@ -2312,7 +2319,8 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
         varying vec3 vCol;
         varying float vDist;
         void main() {
-          gl_FragColor = vec4(mix(vCol, haze, (1.0 - exp(-vDist * 0.0011)) * 0.85), 1.0);
+          float fog = max((1.0 - exp(-vDist * 0.0011)) * 0.85, smoothstep(1250.0, 1650.0, vDist));
+          gl_FragColor = vec4(mix(vCol, haze, fog), 1.0);
           #include <colorspace_fragment>
         }
       `,
@@ -2360,11 +2368,14 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     return { ridge, depth };
   }
 
-  // 4. Lofted 3D glider with high-contrast fuselage & amber accents
+  // 4. 機体（12/09 本人「メーヴェのクオリティをもっと上げて」）
+  // 翼：なめらかな平面形と翼型・先端のねじり下げ、模様は小さな描画テクスチャ（前縁の帯・パネル線・動翼・オレンジの帯）。
+  // 胴：翼の下に密着させ、前に吸気口と回転部、後ろに光る噴射口。人：なめらかな胴と脚、手袋、ゴーグル、なびくスカーフ。
+  // 材質：空のグラデーションを映り込ませる（作るのは最初の1回だけ）
 
   const glider = new THREE.Group();
-  // なめらかな面（頂点を共有して法線をならす）
-  function loftSmooth(sections, cap = true) {
+  // なめらかな面（頂点を共有して法線をならす）。uvsは頂点ごとの[u, v]
+  function loftSmooth(sections, cap = true, uvs = null) {
     const verts = sections.flat(2);
     const edges = sections[0].length;
     const idx = [];
@@ -2380,95 +2391,169 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    if (uvs) geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
     return geo;
   }
-  const wingMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.05, side: THREE.DoubleSide });
-  const podMat = new THREE.MeshStandardMaterial({ color: '#d9dbdc', roughness: 0.35, metalness: 0.15 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: '#263240', roughness: 0.5, metalness: 0.3 });
-  const jacketMat = new THREE.MeshStandardMaterial({ color: '#33506b', roughness: 0.75 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: '#2b3440', roughness: 0.8 });
-  const helmetMat = new THREE.MeshStandardMaterial({ color: '#ece7dc', roughness: 0.35, metalness: 0.05 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: '#e2b896', roughness: 0.7 });
 
-  // 翼：細長い1枚翼。前縁は後ろへ流れ、翼端は細く反り上がる。断面は翼型（厚さ約1割）
-  const SPAN = [0, 0.8, 2.0, 3.4, 4.6, 5.6, 6.25, 6.6];
-  const LE = [-1.05, -1.03, -0.93, -0.76, -0.55, -0.32, -0.12, 0.04];
-  const TE = [0.66, 0.66, 0.63, 0.58, 0.51, 0.42, 0.3, 0.2];
-  const DIH = [0, 0.02, 0.07, 0.14, 0.25, 0.4, 0.57, 0.7];
-  const CHORD_T = [0, 0.02, 0.07, 0.16, 0.3, 0.48, 0.66, 0.84, 1];
-  const thick = t => 0.6 * (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1036 * t ** 4);
-  const camber = t => 0.035 * Math.sin(Math.PI * t);
-  const wingSections = [], wingColors = [];
-  const cWhite = new THREE.Color('#f7f5ef'), cGrey = new THREE.Color('#cfd3d8'), cUnder = new THREE.Color('#dfe2e4'), cAccent = new THREE.Color('#e9893a');
-  SPAN.forEach((x, k) => {
-    const chord = TE[k] - LE[k];
-    const sec = [];
-    const top = CHORD_T.map(t => [x, DIH[k] + (camber(t) + thick(t) * 0.5) * chord * (k === SPAN.length - 1 ? 0.4 : 1), LE[k] + t * chord]);
-    const bot = CHORD_T.slice(1, -1).reverse().map(t => [x, DIH[k] + (camber(t) - thick(t) * 0.5) * chord * (k === SPAN.length - 1 ? 0.4 : 1), LE[k] + t * chord]);
-    sec.push(...top, ...bot);
-    wingSections.push(sec);
-    top.forEach((_, i) => {
-      const t = CHORD_T[i];
-      const c = (t > 0.8 && x > 1.6 && x < 5.9) ? cGrey : cWhite;
-      wingColors.push(...((x > 5.75 && x < 5.95) ? cAccent : c).toArray());
-    });
-    bot.forEach(() => wingColors.push(...cUnder.toArray()));
-  });
-  const wingGeo = loftSmooth(wingSections);
-  wingGeo.setAttribute('color', new THREE.Float32BufferAttribute(wingColors, 3));
+  // 空の映り込み（上は青、地平は明るく、下は緑。太陽の向きに明るい点）
+  let gliderEnv = null;
+  if (!mobile) try { // スマホは映り込みを省いて軽くする
+    const envScene = new THREE.Scene();
+    const envGeo = new THREE.SphereGeometry(10, 32, 16);
+    const cTop = new THREE.Color('#4f86c4'), cHor = new THREE.Color('#d6e7f4'), cGround = new THREE.Color('#566f43');
+    const ec = [], ep = envGeo.attributes.position;
+    for (let i = 0; i < ep.count; i++) {
+      const y = ep.getY(i) / 10;
+      const c = y > 0 ? cHor.clone().lerp(cTop, Math.pow(y, 0.55)) : cHor.clone().lerp(cGround, Math.min(1, -y * 4));
+      ec.push(c.r, c.g, c.b);
+    }
+    envGeo.setAttribute('color', new THREE.Float32BufferAttribute(ec, 3));
+    envScene.add(new THREE.Mesh(envGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    const sunSpot = new THREE.Mesh(new THREE.SphereGeometry(0.8, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 8.4, 7.4) }));
+    sunSpot.position.set(14, 22, -18).normalize().multiplyScalar(8);
+    envScene.add(sunSpot);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    gliderEnv = pmrem.fromScene(envScene, 0).texture;
+    pmrem.dispose();
+    envGeo.dispose();
+  } catch { gliderEnv = null; }
+
+  // 翼の模様（横＝翼の付け根→先端、縦＝前縁→後縁）
+  const wingTex = (() => {
+    const W = 1024, H = 256;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#fbfaf6'); grad.addColorStop(0.65, '#f3f1ec'); grad.addColorStop(1, '#e4e6e7');
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#cdd5dd'; g.fillRect(0, 0, W, H * 0.05);
+    const line = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+    // 動翼（少し濃く）と、ヒンジの線
+    g.fillStyle = 'rgba(110, 128, 146, 0.24)';
+    g.fillRect(W * 0.4, H * 0.74, W * 0.46, H * 0.26);
+    g.fillRect(W * 0.07, H * 0.8, W * 0.3, H * 0.2);
+    g.strokeStyle = 'rgba(50, 66, 84, 0.55)'; g.lineWidth = 2;
+    line(W * 0.4, H * 0.74, W * 0.86, H * 0.74); line(W * 0.4, H * 0.74, W * 0.4, H); line(W * 0.86, H * 0.74, W * 0.86, H);
+    line(W * 0.07, H * 0.8, W * 0.37, H * 0.8); line(W * 0.07, H * 0.8, W * 0.07, H); line(W * 0.37, H * 0.8, W * 0.37, H);
+    // パネルの線と桁の線
+    g.strokeStyle = 'rgba(60, 76, 94, 0.2)'; g.lineWidth = 1.5;
+    for (const f of [0.16, 0.3, 0.46, 0.62, 0.76]) line(W * f, H * 0.05, W * f, H * 0.74);
+    line(0, H * 0.33, W * 0.9, H * 0.33);
+    // 前縁ぞいの紺の細線、先端のオレンジ
+    g.fillStyle = '#1f3e5e'; g.fillRect(W * 0.03, H * 0.095, W * 0.84, H * 0.014);
+    g.fillStyle = '#e9893a'; g.fillRect(W * 0.885, 0, W * 0.016, H); g.fillRect(W * 0.962, 0, W * 0.038, H);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  })();
+
+  const env = gliderEnv ? { envMap: gliderEnv } : {};
+  // スマホは計算の軽い材質にする（光沢の項目は外す）
+  const gMat = p => {
+    if (!mobile) return new THREE.MeshStandardMaterial(p);
+    const { roughness, metalness, envMapIntensity, envMap, ...rest } = p;
+    return new THREE.MeshLambertMaterial(rest);
+  };
+  const wingMat = gMat({ map: wingTex, roughness: 0.3, metalness: 0.0, envMapIntensity: 0.75, side: THREE.DoubleSide, ...env });
+  const podMat = gMat({ color: '#e9eae8', roughness: 0.28, metalness: 0.2, envMapIntensity: 0.8, ...env });
+  const darkMat = gMat({ color: '#232d38', roughness: 0.38, metalness: 0.55, envMapIntensity: 0.9, ...env });
+  const accentMat = gMat({ color: '#e9893a', roughness: 0.45, envMapIntensity: 0.5, ...env });
+  const jacketMat = gMat({ color: '#35546f', roughness: 0.72, envMapIntensity: 0.4, ...env });
+  const pantsMat = gMat({ color: '#2a333f', roughness: 0.8, envMapIntensity: 0.35, ...env });
+  const helmetMat = gMat({ color: '#eee9dd', roughness: 0.3, metalness: 0.05, envMapIntensity: 0.8, ...env });
+  const skinMat = gMat({ color: '#e2b896', roughness: 0.65, envMapIntensity: 0.3, ...env });
+  const glowMat = new THREE.MeshBasicMaterial({ color: '#ffb36a' });
+
+  // 翼：要の断面を曲線でつないで30断面にする。前縁はゆるく前へ張り出してから後ろへ流れ、先端は細く反り上がる
+  const KEY_X = [0, 0.5, 1.2, 2.0, 2.8, 3.6, 4.4, 5.1, 5.7, 6.15, 6.5, 6.75];
+  const KEY_LE = [-1.12, -1.15, -1.17, -1.14, -1.04, -0.87, -0.64, -0.39, -0.15, 0.05, 0.22, 0.36];
+  const KEY_TE = [0.48, 0.62, 0.69, 0.69, 0.65, 0.6, 0.53, 0.47, 0.43, 0.41, 0.4, 0.39];
+  const KEY_DIH = [0, 0.01, 0.03, 0.06, 0.1, 0.15, 0.22, 0.31, 0.42, 0.53, 0.64, 0.74];
+  const KEY_TH = [0.1, 0.1, 0.096, 0.09, 0.083, 0.076, 0.069, 0.062, 0.056, 0.05, 0.045, 0.035];
+  const KEY_TW = [0, 0, 0, 0.005, 0.01, 0.017, 0.024, 0.03, 0.036, 0.04, 0.042, 0.044];
+  const crs = (arr, s) => {
+    const n = arr.length - 1, f = s * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
+    const p0 = arr[Math.max(0, i - 1)], p1 = arr[i], p2 = arr[i + 1], p3 = arr[Math.min(n, i + 2)];
+    return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
+  };
+  const CHORD_T = [0, 0.008, 0.025, 0.055, 0.1, 0.16, 0.24, 0.33, 0.43, 0.54, 0.65, 0.76, 0.87, 0.95, 1];
+  const halfT = t => 5 * (0.2969 * Math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t ** 3 - 0.1036 * t ** 4);
+  const camber = t => 0.028 * Math.sin(Math.PI * t) * (1 - 0.45 * t);
+  const wingSections = [], wingUV = [];
+  const NS = mobile ? 20 : 30, TIP = KEY_X[KEY_X.length - 1];
+  for (let j = 0; j < NS; j++) {
+    const s = 1 - Math.pow(1 - j / (NS - 1), 1.2);
+    const x = crs(KEY_X, s), le = crs(KEY_LE, s), te = crs(KEY_TE, s);
+    const dih = crs(KEY_DIH, s), tc = crs(KEY_TH, s), tw = crs(KEY_TW, s);
+    const chord = Math.max(0.02, te - le), zq = le + 0.25 * chord;
+    const pt = (t, sign) => {
+      const z = le + t * chord;
+      return [x, dih + (camber(t) + sign * halfT(t) * tc) * chord + (z - zq) * tw, z];
+    };
+    const top = CHORD_T.map(t => pt(t, 1));
+    const bot = CHORD_T.slice(1, -1).reverse().map(t => pt(t, -1));
+    wingSections.push([...top, ...bot]);
+    CHORD_T.forEach(t => wingUV.push(x / TIP, 1 - t));
+    CHORD_T.slice(1, -1).reverse().forEach(t => wingUV.push(x / TIP, 1 - t));
+  }
+  const wingGeo = loftSmooth(wingSections, true, wingUV);
   for (const dir of [-1, 1]) {
     const half = new THREE.Mesh(wingGeo, wingMat);
     half.scale.x = dir;
     glider.add(half);
   }
 
-  // 翼の下の細い胴（前に小さな吸気口）と、翼につなぐ支柱
-  const ellipse = (z, w, h, yc) => Array.from({ length: 12 }, (_, i) => {
-    const th = i / 12 * Math.PI * 2;
+  // 胴（エンジン）：翼の下に密着。前に吸気口と回転部、後ろに噴射口
+  const ellipse = (z, w, h, yc, n = 20) => Array.from({ length: n }, (_, i) => {
+    const th = i / n * Math.PI * 2;
     return [Math.cos(th) * w, yc + Math.sin(th) * h, z];
   });
-  const POD = [[-2.05, 0.02, 0.02], [-1.95, 0.13, 0.12], [-1.7, 0.21, 0.18], [-1.1, 0.26, 0.22], [-0.2, 0.25, 0.21], [0.7, 0.2, 0.17], [1.4, 0.11, 0.1], [1.75, 0.03, 0.03]];
-  glider.add(new THREE.Mesh(loftSmooth(POD.map(([z, w, h]) => ellipse(z, w, h, -0.42))), podMat));
-  const intake = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 8, 20), darkMat);
-  intake.position.set(0, -0.42, -1.93);
-  glider.add(intake);
-  const limb = (a, b, r, mat) => {
+  const POD_Y = -0.29;
+  const POD = [[-2.08, 0.15, 0.13], [-2.02, 0.19, 0.17], [-1.85, 0.23, 0.2], [-1.45, 0.27, 0.23], [-0.8, 0.285, 0.24], [-0.1, 0.275, 0.235], [0.6, 0.235, 0.2], [1.15, 0.19, 0.165], [1.5, 0.155, 0.135], [1.6, 0.148, 0.128]];
+  glider.add(new THREE.Mesh(loftSmooth(POD.map(([z, w, h]) => ellipse(z, w, h, POD_Y))), podMat));
+  const addMesh = (geo, mat, pos, rot) => { const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if (rot) m.rotation.set(...rot); glider.add(m); return m; };
+  addMesh(new THREE.TorusGeometry(0.152, 0.024, 8, 28), darkMat, [0, POD_Y, -2.085], [0, 0, 0]).scale.set(1, 0.88, 1);
+  addMesh(new THREE.CircleGeometry(0.14, 24), darkMat, [0, POD_Y, -2.095], [0, Math.PI, 0]).scale.set(1, 0.88, 1);
+  addMesh(new THREE.ConeGeometry(0.06, 0.15, 16), podMat, [0, POD_Y, -2.17], [-Math.PI / 2, 0, 0]);
+  addMesh(new THREE.TorusGeometry(0.236, 0.012, 6, 32), accentMat, [0, POD_Y, -1.62]).scale.set(1.12, 0.96, 1);
+  addMesh(new THREE.TorusGeometry(0.2, 0.01, 6, 32), darkMat, [0, POD_Y, 1.0]).scale.set(1.12, 0.96, 1);
+  addMesh(new THREE.CylinderGeometry(0.128, 0.142, 0.16, 24, 1, true), darkMat, [0, POD_Y, 1.68], [Math.PI / 2, 0, 0]).scale.set(1.08, 1, 0.92);
+  addMesh(new THREE.CircleGeometry(0.11, 24), glowMat, [0, POD_Y, 1.7]).scale.set(1.08, 0.92, 1);
+
+  const limb = (a, b, r, mat, seg = 12) => {
     const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
     const len = va.distanceTo(vb);
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 4, 10), mat);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 5, seg), mat);
     m.position.copy(va).add(vb).multiplyScalar(0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
     glider.add(m);
     return m;
   };
-  limb([0, -0.2, -0.75], [0, -0.02, -0.75], 0.035, darkMat);
-  limb([0, -0.2, 0.35], [0, -0.02, 0.35], 0.035, darkMat);
 
   // 翼の上に腹ばいで乗る人（ハンドルを握る）
-  const topY = 0.1;
-  limb([0, topY + 0.2, 0.42], [0, topY + 0.24, -0.38], 0.2, jacketMat);           // 胴
-  limb([-0.11, topY + 0.15, 0.55], [-0.13, topY + 0.13, 1.35], 0.105, pantsMat);   // 脚
-  limb([0.11, topY + 0.15, 0.55], [0.13, topY + 0.13, 1.35], 0.105, pantsMat);
-  limb([-0.13, topY + 0.13, 1.38], [-0.13, topY + 0.24, 1.48], 0.07, darkMat);     // 靴
-  limb([0.13, topY + 0.13, 1.38], [0.13, topY + 0.24, 1.48], 0.07, darkMat);
+  const TORSO = [[-0.44, 0.1, 0.08, 0.3], [-0.38, 0.17, 0.12, 0.29], [-0.28, 0.215, 0.14, 0.285], [-0.08, 0.2, 0.135, 0.27], [0.15, 0.165, 0.115, 0.25], [0.36, 0.18, 0.12, 0.235], [0.52, 0.17, 0.11, 0.225], [0.58, 0.13, 0.08, 0.22]];
+  glider.add(new THREE.Mesh(loftSmooth(TORSO.map(([z, w, h, y]) => ellipse(z, w, h, y, 18))), jacketMat));
   for (const sx of [-1, 1]) {
-    limb([sx * 0.2, topY + 0.32, -0.32], [sx * 0.28, topY + 0.2, -0.72], 0.06, jacketMat); // 上腕
-    limb([sx * 0.28, topY + 0.2, -0.72], [sx * 0.3, topY + 0.12, -1.0], 0.05, jacketMat);  // 前腕
+    const LEG = [[0.5, 0.1, 0.1, 0.205, 0.09], [0.75, 0.092, 0.09, 0.195, 0.105], [0.98, 0.074, 0.072, 0.19, 0.115], [1.2, 0.06, 0.058, 0.185, 0.125], [1.36, 0.05, 0.05, 0.182, 0.13]];
+    glider.add(new THREE.Mesh(loftSmooth(LEG.map(([z, w, h, y, x]) => ellipse(z, w, h, y, 14).map(p => [p[0] + sx * x, p[1], p[2]]))), pantsMat));
+    limb([sx * 0.13, 0.17, 1.36], [sx * 0.135, 0.24, 1.47], 0.052, darkMat);                 // 靴
+    limb([sx * 0.2, 0.31, -0.3], [sx * 0.29, 0.22, -0.66], 0.064, jacketMat);                // 上腕
+    limb([sx * 0.29, 0.22, -0.66], [sx * 0.3, 0.15, -0.98], 0.052, jacketMat);              // 前腕
+    addMesh(new THREE.SphereGeometry(0.058, 12, 10), darkMat, [sx * 0.3, 0.13, -1.02]);     // 手袋
   }
-  limb([-0.42, topY + 0.1, -1.03], [0.42, topY + 0.1, -1.03], 0.025, darkMat);    // ハンドル
-  limb([-0.25, topY + 0.1, -1.03], [-0.25, 0.0, -0.98], 0.02, darkMat);
-  limb([0.25, topY + 0.1, -1.03], [0.25, 0.0, -0.98], 0.02, darkMat);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), skinMat);
-  head.position.set(0, topY + 0.42, -0.6);
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.168, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), helmetMat);
-  helmet.position.copy(head.position);
-  helmet.rotation.x = -0.5;
-  const goggles = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.03, 6, 18, Math.PI * 0.9), darkMat);
-  goggles.position.set(0, topY + 0.44, -0.66);
-  goggles.rotation.set(-0.35, 0, Math.PI * 0.05);
-  glider.add(head, helmet, goggles);
+  limb([-0.44, 0.115, -1.04], [0.44, 0.115, -1.04], 0.022, darkMat);    // ハンドル
+  limb([-0.22, 0.115, -1.04], [-0.22, 0.03, -0.99], 0.018, darkMat);
+  limb([0.22, 0.115, -1.04], [0.22, 0.03, -0.99], 0.018, darkMat);
+  const headPos = [0, 0.43, -0.6];
+  addMesh(new THREE.SphereGeometry(0.135, 20, 14), skinMat, headPos);
+  addMesh(new THREE.SphereGeometry(0.152, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), helmetMat, headPos, [-0.55, 0, 0]);
+  addMesh(new THREE.TorusGeometry(0.143, 0.022, 8, 24, Math.PI * 0.85), darkMat, [0, 0.445, -0.62], [-0.3, 0, Math.PI * 0.075]);
+  for (const sx of [-1, 1]) addMesh(new THREE.SphereGeometry(0.05, 12, 8), darkMat, [sx * 0.058, 0.452, -0.74]).scale.set(1, 0.8, 0.45);
+  limb([0, 0.33, -0.47], [0, 0.4, -0.52], 0.07, skinMat);             // 首
 
   // 部品を材質ごとに1つの形へまとめ、描画の回数を減らす（見た目は同じ）
   (() => {
@@ -2491,19 +2576,51 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
       glider.remove(mesh);
     });
     byMat.forEach((list, mat) => {
-      const keys = mat.vertexColors ? ['position', 'normal', 'color'] : ['position', 'normal'];
+      const keys = ['position', 'normal'].concat(mat.vertexColors ? ['color'] : [], mat.map ? ['uv'] : []);
       const merged = new THREE.BufferGeometry();
       keys.forEach(k => {
         const size = list[0].attributes[k].itemSize;
         const total = list.reduce((n, g) => n + g.attributes[k].array.length, 0);
         const arr = new Float32Array(total);
         let o = 0;
-        list.forEach(g => { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; g.dispose(); });
+        list.forEach(g => { arr.set(g.attributes[k].array, o); o += g.attributes[k].array.length; });
         merged.setAttribute(k, new THREE.BufferAttribute(arr, size));
       });
+      list.forEach(g => g.dispose());
       glider.add(new THREE.Mesh(merged, mat));
     });
   })();
+
+  // なびくスカーフ（首の後ろから。速さに合わせて揺れる。形は毎コマ少しだけ計算）
+  const SCARF_N = 14, SCARF_LEN = 1.05, SCARF_W = 0.085;
+  const scarfPos = new Float32Array((SCARF_N + 1) * 2 * 3);
+  const scarfGeo = new THREE.BufferGeometry();
+  scarfGeo.setAttribute('position', new THREE.BufferAttribute(scarfPos, 3).setUsage(THREE.DynamicDrawUsage));
+  const scarfIdx = [];
+  for (let i = 0; i < SCARF_N; i++) { const a = i * 2; scarfIdx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  scarfGeo.setIndex(scarfIdx);
+  const scarf = new THREE.Mesh(scarfGeo, gMat({ color: '#d9542b', roughness: 0.75, side: THREE.DoubleSide, envMapIntensity: 0.3, ...env }));
+  scarf.frustumCulled = false;
+  glider.add(scarf);
+  glider.userData.update = (time, speed) => {
+    const amp = 0.025 + 0.0025 * (speed || 24);
+    for (let i = 0; i <= SCARF_N; i++) {
+      const f = i / SCARF_N;
+      const z = -0.44 + f * SCARF_LEN;
+      const wave = Math.sin(time * 11 - f * 7.5) * amp * f * 1.6 + Math.sin(time * 6.3 - f * 4.1) * amp * 0.5 * f;
+      const y = 0.37 + f * 0.1 + wave;
+      const x = Math.sin(time * 4.7 - f * 5.2) * amp * 0.9 * f;
+      const tilt = Math.sin(time * 9 - f * 6) * 0.5 * f;
+      const hw = SCARF_W * (1 - 0.35 * f);
+      const o = i * 6;
+      scarfPos[o] = x - hw * Math.cos(tilt); scarfPos[o + 1] = y - hw * Math.sin(tilt); scarfPos[o + 2] = z;
+      scarfPos[o + 3] = x + hw * Math.cos(tilt); scarfPos[o + 4] = y + hw * Math.sin(tilt); scarfPos[o + 5] = z;
+    }
+    scarfGeo.attributes.position.needsUpdate = true;
+    scarfGeo.computeVertexNormals();
+  };
+  glider.userData.update(0, 24);
+
 
   // 5. High-contrast rings
   const gates = COURSE.map((spec, index) => {
@@ -2595,12 +2712,13 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     if (!width || !height) resize();
     glider.position.set(flight.x, flight.height, 0);
     glider.rotation.set(flight.pitch, -flight.heading, flight.bank, 'YXZ');
-    const rear = THREE.MathUtils.clamp(16.5 / aspect, 19, 35);
-    camOffset.set(-rear * 0.09, rear * THREE.MathUtils.lerp(0.2, 0.31, wide), rear);
+    if (!reduced && glider.userData.update) glider.userData.update(flight.time, flight.speed);
+    const rear = THREE.MathUtils.clamp(15 / aspect, 16.5, 32); // 12/09 機体を少し大きく見せる
+    camOffset.set(-rear * 0.09, rear * THREE.MathUtils.lerp(0.29, 0.39, wide), rear); // 少し上から：翼の上面と人が見える
     camOffset.applyAxisAngle(xAxis, flight.pitch);
     // カメラは機体の少し後ろから、曲がる向きへ遅れて付いていく
     camera.position.set(flight.x - Math.sin(flight.heading) * rear * 0.7 + camOffset.x, flight.height + camOffset.y, camOffset.z);
-    camera.rotation.set(flight.pitch - THREE.MathUtils.lerp(0.11, 0.22, wide), -0.085 - flight.heading * 0.7, flight.bank * 0.16);
+    camera.rotation.set(flight.pitch - THREE.MathUtils.lerp(0.18, 0.29, wide), -0.085 - flight.heading * 0.7, flight.bank * 0.16);
     sky.position.copy(camera.position);
     clouds.material.uniforms.travel.value = flight.cloudTravel;
     city.group.position.z = ((flight.cloudTravel % CITY_P) + CITY_P) % CITY_P - CITY_PHASE;
