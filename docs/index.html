@@ -1751,12 +1751,12 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   renderer.toneMappingExposure = 1.06;
 
   const palette = {
-    zenith: new THREE.Color('#051a36'),
-    upper: new THREE.Color('#0e4b8c'),
-    horizon: new THREE.Color('#bde5fc'),
-    cloudShade: new THREE.Color('#2c5f8a'),
-    amber: new THREE.Color('#f0942b'),
-    cyan: new THREE.Color('#7cd6ff'),
+    zenith: new THREE.Color('#3f7cc0'),
+    upper: new THREE.Color('#7dacd7'),
+    horizon: new THREE.Color('#c6dbec'),
+    cloudShade: new THREE.Color('#8fa9c4'),
+    ring: new THREE.Color('#8fdcff'),
+    ringActive: new THREE.Color('#33c2ff'),
   };
 
   const shaderVertex = `
@@ -1767,7 +1767,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     }
   `;
 
-  // 1. Crisp, high-contrast sky dome
+  // 1. Daytime sky dome with white cumulus clouds (like the Unity scene)
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -1775,41 +1775,14 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
       zenith: { value: palette.zenith },
       upper: { value: palette.upper },
       horizon: { value: palette.horizon },
-      sun: { value: new THREE.Vector3(0.42, 0.27, -0.87).normalize() },
-    },
-    vertexShader: shaderVertex,
-    fragmentShader: `
-      uniform vec3 zenith, upper, horizon, sun;
-      varying vec3 vPosition;
-      void main() {
-        vec3 ray = normalize(vPosition);
-        vec3 col = mix(horizon, upper, smoothstep(-0.04, 0.24, ray.y));
-        col = mix(col, zenith, smoothstep(0.18, 0.82, ray.y));
-        float a = max(dot(ray, sun), 0.0);
-        float halo = pow(a, 10.0) * 0.18 + pow(a, 72.0) * 0.34;
-        col = mix(col, vec3(1.0, 0.87, 0.66), clamp(halo, 0.0, 0.85));
-        gl_FragColor = vec4(col, 1.0);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 28, 18), skyMat);
-  sky.renderOrder = -2;
-
-  // 2. Sculpted high-contrast cloud sea
-  const cloudGeo = new THREE.PlaneGeometry(3400, 2800);
-  cloudGeo.rotateX(-Math.PI / 2);
-  cloudGeo.translate(0, 5.2, -850);
-  const cloudMat = new THREE.ShaderMaterial({
-    uniforms: {
-      travel: { value: 0 },
-      haze: { value: palette.horizon },
       shade: { value: palette.cloudShade },
+      drift: { value: 0 },
+      sun: { value: new THREE.Vector3(0.42, 0.42, -0.8).normalize() },
     },
     vertexShader: shaderVertex,
     fragmentShader: `
-      uniform float travel;
-      uniform vec3 haze, shade;
+      uniform vec3 zenith, upper, horizon, shade, sun;
+      uniform float drift;
       varying vec3 vPosition;
       float hash(vec2 p) {
         vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -1835,17 +1808,85 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
         return v + 0.06 * noise(p * 2.07);
       }
       void main() {
-        vec2 p = (vPosition.xz - vec2(0., travel)) * 0.044;
-        float cover = fbm(p * 0.42 + vec2(8.0, 2.0));
-        p += vec2(cover * 1.4, cover * 0.6);
-        float field = fbm(p) + cover * 0.22;
-        float rim = (noise(p + vec2(0.16, -0.22)) - noise(p - vec2(0.08, -0.11))) * 0.52;
-        float body = smoothstep(0.32, 0.72, field);
-        float light = clamp(body * 0.94 + rim + 0.06, 0.0, 1.0);
-        vec3 cloud = mix(shade, vec3(0.99, 0.98, 0.96), light);
+        vec3 ray = normalize(vPosition);
+        vec3 col = mix(horizon, upper, smoothstep(-0.02, 0.2, ray.y));
+        col = mix(col, zenith, smoothstep(0.2, 0.85, ray.y));
+        float a = max(dot(ray, sun), 0.0);
+        col = mix(col, vec3(1.0, 0.98, 0.92), clamp(pow(a, 12.0) * 0.22 + pow(a, 90.0) * 0.5, 0.0, 0.8));
+        if (ray.y > 0.015) {
+          vec2 uv = ray.xz / (ray.y + 0.08) * 1.6 + vec2(0.0, drift);
+          float c = fbm(uv * 1.1 + vec2(3.0, 7.0));
+          float body = smoothstep(0.5, 0.74, c + 0.08 * fbm(uv * 4.0));
+          float lit = smoothstep(0.45, 0.85, fbm(uv * 1.1 + vec2(3.12, 6.9)));
+          vec3 cloud = mix(vec3(1.0), shade, (1.0 - lit) * 0.35);
+          float fade = smoothstep(0.015, 0.16, ray.y);
+          col = mix(col, cloud, body * fade * 0.92);
+        }
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 28, 18), skyMat);
+  sky.renderOrder = -2;
+
+  // 2. Green land with a winding river (the Unity course: mountains, a river valley, a city)
+  const cloudGeo = new THREE.PlaneGeometry(3400, 2800);
+  cloudGeo.rotateX(-Math.PI / 2);
+  cloudGeo.translate(0, -24, -850);
+  const cloudMat = new THREE.ShaderMaterial({
+    uniforms: {
+      travel: { value: 0 },
+      haze: { value: palette.horizon },
+    },
+    vertexShader: shaderVertex,
+    fragmentShader: `
+      uniform float travel;
+      uniform vec3 haze;
+      varying vec3 vPosition;
+      float hash(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * 0.1031);
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1., 0.)), f.x),
+          mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x),
+          f.y
+        );
+      }
+      float fbm(vec2 p) {
+        mat2 turn = mat2(0.8, -0.6, 0.6, 0.8);
+        float v = 0.55 * noise(p);
+        p = turn * p * 2.01 + 12.0;
+        v += 0.27 * noise(p);
+        p = turn * p * 2.04;
+        v += 0.12 * noise(p);
+        return v + 0.06 * noise(p * 2.07);
+      }
+      void main() {
+        vec2 w = vec2(vPosition.x, vPosition.z - travel);
+        vec2 p = w * 0.018;
+        float n = fbm(p);
+        float fine = fbm(w * 0.09);
+        vec3 grass = mix(vec3(0.27, 0.40, 0.18), vec3(0.42, 0.53, 0.27), smoothstep(0.35, 0.7, n));
+        grass = mix(grass, vec3(0.22, 0.33, 0.16), smoothstep(0.55, 0.8, fbm(p * 2.3 + 5.0)) * 0.7);
+        float field = smoothstep(0.58, 0.7, fbm(w * 0.035 + 9.0));
+        grass = mix(grass, vec3(0.5, 0.58, 0.32), field * 0.4);
+        grass *= 0.9 + fine * 0.2;
+        float rx = 46.0 * sin(w.y * 0.0062) + 16.0 * sin(w.y * 0.017 + 1.3);
+        float dist = abs(w.x - rx);
+        float bank = 1.0 - smoothstep(9.0, 15.0, dist);
+        float water = 1.0 - smoothstep(6.5, 8.0, dist);
+        vec3 col = mix(grass, vec3(0.55, 0.52, 0.42), bank * 0.8);
+        vec3 river = mix(vec3(0.22, 0.45, 0.62), vec3(0.52, 0.72, 0.84), fine * 0.6);
+        col = mix(col, river, water);
         float d = distance(vPosition, cameraPosition);
-        float fog = 1.0 - exp(-d * 0.0021);
-        gl_FragColor = vec4(mix(cloud, haze, fog * 0.85), 1.0);
+        float fog = 1.0 - exp(-d * 0.0012);
+        gl_FragColor = vec4(mix(col, haze, fog * 0.9), 1.0);
         #include <colorspace_fragment>
       }
     `,
@@ -1862,7 +1903,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
       const w = i * 0.14 + seed;
       const r = Math.sin(w) * 0.37 + Math.sin(w * 2.21 + 1.2) * 0.23
         + Math.abs(Math.sin(w * 3.73 - 0.8)) * 0.19 + Math.sin(w * 7.81) * 0.07;
-      pts.push(x, -18, 0, x, base + amp * r, 0);
+      pts.push(x, -26, 0, x, base + amp * r, 0);
       if (i < count) {
         const j = i * 2;
         idx.push(j, j + 2, j + 1, j + 1, j + 2, j + 3);
@@ -1878,8 +1919,8 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
         uniform vec3 tint, haze;
         varying vec3 vPosition;
         void main() {
-          float mist = 1.0 - smoothstep(4.0, 26.0, vPosition.y);
-          gl_FragColor = vec4(mix(tint, haze, mist * 0.5), 1.0);
+          float mist = 1.0 - smoothstep(-20.0, 40.0, vPosition.y);
+          gl_FragColor = vec4(mix(tint, haze, 0.12 + mist * 0.35), 1.0);
           #include <colorspace_fragment>
         }
       `,
@@ -1915,62 +1956,62 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   }
 
   const glider = new THREE.Group();
-  const whiteMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.42, metalness: 0.08, side: THREE.DoubleSide });
-  const canopyMat = new THREE.MeshStandardMaterial({ color: '#14385c', roughness: 0.22, metalness: 0.35, side: THREE.DoubleSide });
-  const trimMat = new THREE.MeshStandardMaterial({ color: '#f0942b', roughness: 0.38, metalness: 0.12, side: THREE.DoubleSide });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: '#f6f4ee', roughness: 0.45, metalness: 0.05, side: THREE.DoubleSide });
+  const greyMat = new THREE.MeshStandardMaterial({ color: '#b9bdc2', roughness: 0.5, metalness: 0.1, side: THREE.DoubleSide });
+  const riderMat = new THREE.MeshStandardMaterial({ color: '#2b3f5c', roughness: 0.7, metalness: 0.0 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: '#e7c3a0', roughness: 0.7, metalness: 0.0 });
 
-  const bodySec = [[-3.05, 0.04, 0.04], [-2.38, 0.38, 0.3], [-1.22, 0.59, 0.49],
-    [0.32, 0.49, 0.38], [1.9, 0.21, 0.23], [3.14, 0.08, 0.12]];
-  const hull = bodySec.map(([z, w, h]) => Array.from({ length: 8 }, (_, i) => {
-    const th = i * Math.PI / 4;
-    return [Math.cos(th) * w, Math.sin(th) * h, z];
-  }));
-  glider.add(new THREE.Mesh(loft(hull), whiteMat));
-
-  const canopy = [[-2.26, 0.01, 0.26], [-1.54, 0.32, 0.55], [-0.67, 0.34, 0.61], [-0.02, 0.01, 0.39]];
-  glider.add(new THREE.Mesh(loft(canopy.map(([z, w, y]) => [[-w, y - 0.12, z], [0, y, z], [w, y - 0.12, z]])), canopyMat));
-
+  // 細長い1枚の翼（全翼の滑空機）。翼端に向かって細くなり、少し反り上がる
   const airfoil = (x, h, front, back, thick) => [
-    [x, h, front], [x, h + thick, front * 0.68 + back * 0.32],
-    [x, h, back], [x, h - thick * 0.65, front * 0.68 + back * 0.32],
+    [x, h, front], [x, h + thick, front * 0.7 + back * 0.3],
+    [x, h, back], [x, h - thick * 0.45, front * 0.7 + back * 0.3],
   ];
-  const wing = loft([airfoil(0.34, 0.07, -1.02, 1.0, 0.16), airfoil(2.65, 0.19, -0.73, 0.79, 0.11),
-    airfoil(4.4, 0.32, -0.14, 0.67, 0.065), airfoil(5.72, 0.58, 0.34, 0.54, 0.03)]);
-  const wingTip = loft([airfoil(4.55, 0.35, -0.08, 0.66, 0.062), airfoil(5.76, 0.6, 0.34, 0.55, 0.032)]);
-  const stabilizer = loft([airfoil(0.04, 0.18, 1.98, 3.03, 0.08), airfoil(1.94, 0.33, 2.55, 3.2, 0.033)]);
-  for (const dir of [-1, 1]) {
-    for (const [geo, mat] of [[wing, whiteMat], [stabilizer, whiteMat], [wingTip, trimMat]]) {
-      const panel = new THREE.Mesh(geo, mat);
-      panel.scale.x = dir;
-      glider.add(panel);
-    }
-  }
-  const tail = loft([
-    [[0, 0.1, 1.69], [0.11, 0.1, 2.3], [0, 0.1, 3.11], [-0.11, 0.1, 2.3]],
-    [[0, 1.18, 2.63], [0.035, 1.18, 2.92], [0, 1.18, 3.27], [-0.035, 1.18, 2.92]],
-    [[0, 1.22, 2.78], [0.02, 1.22, 2.95], [0, 1.22, 3.21], [-0.02, 1.22, 2.95]],
+  const wing = loft([
+    airfoil(0, 0.0, -1.05, 0.85, 0.15), airfoil(1.6, 0.06, -0.92, 0.78, 0.13),
+    airfoil(3.6, 0.2, -0.66, 0.66, 0.09), airfoil(5.4, 0.42, -0.34, 0.5, 0.06),
+    airfoil(6.5, 0.7, -0.02, 0.34, 0.03),
   ]);
-  glider.add(new THREE.Mesh(tail, whiteMat));
-
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: palette.amber }));
-  nose.position.set(0, 0.15, -2.96);
-  glider.add(nose);
-  const glow = new THREE.Mesh(
-    new THREE.SphereGeometry(0.27, 10, 8),
-    new THREE.MeshBasicMaterial({ color: palette.amber, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false })
-  );
-  glow.position.copy(nose.position);
-  glider.add(glow);
+  for (const dir of [-1, 1]) {
+    const panel = new THREE.Mesh(wing, whiteMat);
+    panel.scale.x = dir;
+    glider.add(panel);
+  }
+  // 翼の下の小さな胴
+  const bodySec = [[-1.7, 0.03, 0.03], [-1.25, 0.2, 0.15], [-0.4, 0.27, 0.2],
+    [0.6, 0.22, 0.17], [1.3, 0.04, 0.05]];
+  const pod = loft(bodySec.map(([z, w, h]) => Array.from({ length: 8 }, (_, i) => {
+    const th = i * Math.PI / 4;
+    return [Math.cos(th) * w, Math.sin(th) * h - 0.22, z];
+  })));
+  glider.add(new THREE.Mesh(pod, greyMat));
+  // 翼の上に腹ばいで乗る人
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.95, 4, 10), riderMat);
+  torso.rotation.x = Math.PI / 2;
+  torso.position.set(0, 0.32, 0.25);
+  const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.9, 4, 8), riderMat);
+  legs.rotation.x = Math.PI / 2 - 0.08;
+  legs.position.set(0, 0.28, 1.35);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), skinMat);
+  head.position.set(0, 0.42, -0.55);
+  glider.add(torso, legs, head);
+  for (const dir of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.5, 3, 6), riderMat);
+    arm.rotation.x = Math.PI / 2 + 0.25;
+    arm.position.set(dir * 0.26, 0.24, -0.45);
+    glider.add(arm);
+  }
 
   // 5. High-contrast rings
   const gates = COURSE.map((spec, index) => {
     const goal = index === COURSE.length - 1;
     const group = new THREE.Group();
-    const baseColor = goal ? new THREE.Color('#ffd478') : palette.cyan.clone();
+    const baseColor = palette.ring.clone();
     const haloMat = new THREE.MeshBasicMaterial({ color: baseColor.clone(), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
     const ringMat = new THREE.MeshBasicMaterial({ color: baseColor.clone(), transparent: true, opacity: 0.92, depthWrite: false });
     const detailMat = new THREE.MeshBasicMaterial({ color: baseColor.clone(), transparent: true, depthWrite: false });
     const halo = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.28, 6, 64), haloMat);
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.17, 6, 64), new THREE.MeshBasicMaterial({ color: '#16557e', transparent: true, opacity: 0.35, depthWrite: false }));
+    edge.position.z = 0.02;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(spec.radius, 0.11, 6, 64), ringMat);
     const details = new THREE.Group();
     const arc = new THREE.TorusGeometry(spec.radius + 0.36, 0.065, 5, 14, Math.PI / 6);
@@ -1981,12 +2022,12 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     }
     const wave = new THREE.Mesh(
       new THREE.TorusGeometry(spec.radius, 0.15, 5, 56),
-      new THREE.MeshBasicMaterial({ color: palette.amber, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: '#d9f5ff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
     );
     wave.visible = false;
     group.position.y = spec.height;
-    group.add(halo, ring, details, wave);
-    return { group, halo, ring, detailMat, wave, baseColor, goal, flashTime: -Infinity };
+    group.add(edge, halo, ring, details, wave);
+    return { group, edge, halo, ring, detailMat, wave, baseColor, goal, flashTime: -Infinity };
   });
 
   // 6. Crisp speed lines
@@ -2011,23 +2052,23 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   particles.frustumCulled = false;
 
   const ranges = [
-    makeRidge(720, 4.9, 44, 42, new THREE.Color('#3b6f9c')),
-    makeRidge(520, 2.5, 35, 34, new THREE.Color('#23517d')),
-    makeRidge(355, 1.2, 23, 27, new THREE.Color('#14395e')),
+    makeRidge(720, 4.9, 30, 38, new THREE.Color('#7b9ab4')),
+    makeRidge(520, 2.5, 16, 30, new THREE.Color('#58796a')),
+    makeRidge(355, 1.2, 2, 26, new THREE.Color('#41653f')),
   ];
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(48, 1, 0.18, 2600);
-  const fill = new THREE.HemisphereLight('#e8f6ff', '#31628a', 1.85);
-  const sun = new THREE.DirectionalLight('#fff2db', 2.75);
+  const fill = new THREE.HemisphereLight('#eaf4ff', '#6b8a52', 1.7);
+  const sun = new THREE.DirectionalLight('#fff6e6', 2.6);
   sun.position.set(14, 22, -18);
-  const rim = new THREE.DirectionalLight('#8ad1ff', 0.85);
+  const rim = new THREE.DirectionalLight('#cfe6ff', 0.6);
   rim.position.set(-16, -6, 18);
   scene.add(sky, clouds, glider, fill, sun, rim, particles, ...ranges.map(r => r.ridge), ...gates.map(g => g.group));
 
   const camOffset = new THREE.Vector3();
   const xAxis = new THREE.Vector3(1, 0, 0);
-  const activeAmber = new THREE.Color('#ffb347');
+  const activeAmber = palette.ringActive;
   const gateColor = new THREE.Color();
   let width = 0, height = 0, aspect = 1, wide = 0, quality = 1, activeCount = maxParticles;
   let sampleTime = 0, sampleFrames = 0;
@@ -2056,7 +2097,8 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     camera.position.set(camOffset.x, flight.height + camOffset.y, camOffset.z);
     camera.rotation.set(flight.pitch - THREE.MathUtils.lerp(0.11, 0.22, wide), -0.085, 0);
     sky.position.copy(camera.position);
-    clouds.material.uniforms.travel.value = flight.cloudTravel + flight.time * 1.4;
+    clouds.material.uniforms.travel.value = flight.cloudTravel;
+    skyMat.uniforms.drift.value = flight.cloudTravel * 0.0006 + flight.time * 0.004;
 
     ranges.forEach(({ ridge, depth }, i) => {
       ridge.position.z = -depth + (0.5 - 0.5 * Math.cos(flight.travel / RIDGE_CYCLE * Math.PI * 2)) * RIDGE_CYCLE * 0.25 * (0.18 - i * 0.055);
@@ -2088,6 +2130,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
       g.halo.material.color.copy(col);
       g.detailMat.color.copy(col);
       g.ring.material.opacity = opacity;
+      g.edge.material.opacity = opacity * 0.4;
       g.detailMat.opacity = opacity * 0.85;
       g.halo.material.opacity = opacity * (0.14 + 0.18 * w);
       g.wave.visible = !reduced && flash < 0.65;
