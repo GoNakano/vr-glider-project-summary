@@ -63,7 +63,7 @@ a:hover { color: var(--sky-deep); }
 img { display: block; max-width: 100%; }
 [hidden] { display: none !important; }
 button, a { -webkit-tap-highlight-color: transparent; }
-:where(section[id], h3[id]) { scroll-margin-top: 64px; }
+:where(section[id], div[id], h3[id], h4[id]) { scroll-margin-top: 64px; }
 :focus-visible { outline: 3px solid var(--sky-deep); outline-offset: 3px; border-radius: 6px; }
 .sky-scene :focus-visible, .site-footer :focus-visible { outline-color: #ffffff; }
 
@@ -645,7 +645,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   flex-direction: column;
   gap: 10px;
 }
-.media-card h3 { margin: 0; color: var(--sky-deep); font-size: 1.08rem; line-height: 1.35; }
+.media-card h4 { margin: 0; color: var(--sky-deep); font-size: 1.08rem; line-height: 1.35; }
 .media-card p { margin: 0; color: var(--muted); font-size: 0.88rem; }
 .media-photo { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
 .tv-photo { width: 100%; height: auto; border-radius: 0; border: 1px solid var(--line); }
@@ -692,7 +692,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border-radius: var(--radius-md);
 }
 .section--white .info-box { background: var(--bg); }
-.info-box h3 { margin: 0 0 8px; color: var(--sky-deep); font-size: 1.02rem; }
+.info-box h4 { margin: 0 0 8px; color: var(--sky-deep); font-size: 1.02rem; }
 .info-box p { margin: 0 0 8px; color: var(--muted); font-size: 0.89rem; }
 .info-box p:last-child { margin-bottom: 0; }
 
@@ -745,7 +745,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .craft-card--warm { border-top-color: var(--amber); }
 .craft-label { display: inline-block; margin-bottom: 4px; font-size: 0.74rem; font-weight: 800; color: var(--sky-mid); }
 .craft-card--warm .craft-label { color: var(--amber-strong); }
-.craft-card h3 { margin: 0 0 6px; color: var(--sky-deep); font-size: 0.98rem; line-height: 1.38; }
+.craft-card h4 { margin: 0 0 6px; color: var(--sky-deep); font-size: 0.98rem; line-height: 1.38; }
 .craft-card p { margin: 0; color: var(--muted); font-size: 0.86rem; }
 
 .timeline-strip {
@@ -1007,7 +1007,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .nb { display: inline-block; }
 body { word-break: auto-phrase; }
 p, li, figcaption, .pub-item { text-wrap: pretty; }
-h1, h2, h3 { text-wrap: balance; }
+h1, h2, h3, h4 { text-wrap: balance; }
 /* 実績：区切りの「・」が行末に残らないよう、各項目の頭に小さな点を付ける */
 .sky-facts { gap: 3px 14px; }
 .sky-facts li:not(.award):not(:last-child)::after { content: none; }
@@ -1098,7 +1098,7 @@ h1, h2, h3 { text-wrap: balance; }
 /* 12/08 並んだ画像の高さをそろえる */
 /* 体験写真はテレビの画像と同じ16:9に（テレビの画像は無改変のまま） */
 .media-photo { aspect-ratio: 16 / 9; object-fit: cover; object-position: center 60%; }
-.media-card h3 { min-height: 0; }
+.media-card h4 { min-height: 0; }
 @media (min-width: 821px) {
   .media-grid { align-items: start; }
 }
@@ -1113,7 +1113,7 @@ h1, h2, h3 { text-wrap: balance; }
 
 /* ========== 12/09 並べ替え：受賞・テレビは下、最後にリンク ========== */
 .board-photo { margin: 4px 0 10px; }
-.award-card h3 { font-size: 1.08rem; }
+.award-card h4 { font-size: 1.08rem; }
 .link-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .link-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .link-list a { color: var(--sky-deep); font-weight: 700; text-underline-offset: 3px; }
@@ -1123,7 +1123,7 @@ h1, h2, h3 { text-wrap: balance; }
 .section { padding: clamp(1.6rem, 3vw, 2.3rem) 0; }
 .fig-grid { margin-bottom: 22px; }
 .system-cols { align-items: start; }
-.system-cols h3 + p { margin-bottom: 14px; }
+.system-cols h4 + p { margin-bottom: 14px; }
 .board-photo { margin: 0; }
 .h3-note { margin-left: 10px; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
 .spec-table { margin: 0 0 10px; }
@@ -1132,6 +1132,16 @@ h1, h2, h3 { text-wrap: balance; }
 .media-text { display: grid; gap: 18px; }
 .media-text .media-card { display: grid; gap: 6px; }
 .link-list li { padding: 8px 0; }
+/* 12/09 本人：「作品と研究」と「展示・受賞・テレビ」をはっきり分ける。大見出し＋太い線＋余白 */
+.part-head { padding: clamp(2rem, 4vw, 3rem) 0 0; }
+.part-head .container { padding-top: 14px; border-top: 5px solid var(--sky-deep); }
+.part-head--warm .container { border-top-color: var(--amber); }
+.part-title { margin: 0; color: var(--sky-deep); font-size: clamp(1.55rem, 3vw, 2.1rem); font-weight: 800; line-height: 1.2; letter-spacing: 0.02em; }
+.part-lead { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+.part-head + .section { padding-top: clamp(1rem, 2vw, 1.5rem); }
+.section-title { font-size: clamp(1.12rem, 1.9vw, 1.4rem); }
+.site-nav a.nav-part { padding-left: 14px; border-left: 2px solid var(--amber); }
+.site-nav a.nav-part::after { left: 14px; }
 @media (min-width: 821px) {
   .link-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
 }
@@ -1212,28 +1222,35 @@ h1, h2, h3 { text-wrap: balance; }
         <p class="sky-status" role="status" data-sky-status></p>
       </div>
 
-      <p class="sky-note">Web用に簡単に再現した画面です（左右の動きは展示版のもの）。実際の作品はUnityで作り、<span class="nb">Meta Quest 3</span>で動かしています。</p>
+      <p class="sky-note">Web用に簡単に再現した画面です（左右の動きは展示版をもとにしたもの）。実際の作品はUnityで作り、<span class="nb">Meta Quest 3</span>で動かしています。</p>
     </div>
   </div>
 </header>
 
 <nav class="site-nav" aria-label="ページ内の目次">
   <div class="container site-nav-inner">
-    <a href="#compare">VR画面</a>
     <a href="#system">仕組み</a>
     <a href="#pub">論文</a>
     <a href="#story">工夫</a>
-    <a href="#media">受賞とテレビ</a>
+    <a href="#media" class="nav-part">展示・受賞・テレビ</a>
     <a href="#links">リンク</a>
   </div>
 </nav>
 
 <main id="main-content">
 
+<!-- まとまりA：作品と研究 -->
+<div class="part-head" id="work">
+  <div class="container">
+    <h2 class="part-title">作品と研究</h2>
+    <p class="part-lead">VRでの見え方・仕組み・論文・開発の工夫</p>
+  </div>
+</div>
+
 <!-- 1. 実機VR画面の比較（角度計は冒頭の3DのHUDにまとめた） -->
 <section class="section" id="compare">
   <div class="container">
-    <h2 class="section-title">同じ4度の傾きでも、<span class="nb">VRの見え方は</span><span class="nb">大きく変わります</span></h2>
+    <h3 class="section-title">同じ4度の傾きでも、<span class="nb">VRの見え方は</span><span class="nb">大きく変わります</span></h3>
 
     <div class="card">
       <div class="interactive-bar">
@@ -1286,7 +1303,7 @@ h1, h2, h3 { text-wrap: balance; }
 <!-- 2. 仕組み・バランスボード -->
 <section class="section section--white" id="system">
   <div class="container">
-    <h2 class="section-title">仕組みと装置</h2>
+    <h3 class="section-title">仕組みと装置</h3>
 
     <div class="fig-grid">
       <figure class="fig-box">
@@ -1301,9 +1318,9 @@ h1, h2, h3 { text-wrap: balance; }
 
     <div class="two-col system-cols">
       <div class="info-box">
-        <h3>小さな傾きで、<span class="nb">大きく傾いた感覚を</span></h3>
+        <h4>小さな傾きで、<span class="nb">大きく傾いた感覚を</span></h4>
         <p>急な角度をそのまま再現するには、ふつうはモーターで動く台が要ります。本作品では、体の傾きが実際より大きく感じられる「傾斜錯覚」を利用しました。VRでは山・峡谷・街の3場面を約3分で飛びます。</p>
-        <h3 id="board">前後にだけ傾く<span class="nb">バランスボード</span></h3>
+        <h4 id="board">前後にだけ傾く<span class="nb">バランスボード</span></h4>
         <p>直径1.8 mの円形ボードにうつ伏せで乗り、2本のハンドルを握って重心を前後に移して操縦します。左右の傾きはブロックとクッションで止め、前後も約4度に抑えました。</p>
         <table class="spec-table">
           <tbody>
@@ -1330,11 +1347,11 @@ h1, h2, h3 { text-wrap: balance; }
 <!-- 3. 論文・今後の課題 -->
 <section class="section" id="pub">
   <div class="container">
-    <h2 class="section-title">論文と今後の課題</h2>
+    <h3 class="section-title">論文と今後の課題</h3>
 
     <div class="two-col">
       <div class="info-box">
-        <h3>論文<span class="h3-note">いずれもチームでの発表</span></h3>
+        <h4>論文<span class="h3-note">いずれもチームでの発表</span></h4>
         <div class="pub-item">
           <strong>SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture</strong>
           <span class="pub-venue">ACM VRST 2026 Demo（2026年11月、仙台）</span>
@@ -1349,7 +1366,7 @@ h1, h2, h3 { text-wrap: balance; }
       </div>
 
       <div class="info-box">
-        <h3>今後の課題</h3>
+        <h4>今後の課題</h4>
         <ul class="bullet-list">
           <li>今の倍率は、機体の傾きと速度の両方を変えます。速度の影響を切り分けて、倍率が傾きの感じ方やVR酔いにどう効くかを調べることが今後の課題です。</li>
           <li>傾斜錯覚がどの程度起きるかは、まだ実験で測っていません。</li>
@@ -1361,39 +1378,49 @@ h1, h2, h3 { text-wrap: balance; }
 <!-- 4. 開発の工夫（3枚） -->
 <section class="section section--white" id="story">
   <div class="container">
-    <h2 class="section-title">開発の工夫</h2>
+    <h3 class="section-title">開発の工夫</h3>
 
     <div class="craft-grid">
       <article class="craft-card">
-        <h3>パルクール案から転換し、<span class="nb">ボードを手作りしました</span></h3>
+        <h4>パルクール案から転換し、<span class="nb">ボードを手作りしました</span></h4>
         <p>大学3年次の研究室の研修で始めたチーム制作です。途中でVRグライダーへ方針を変え、前後にだけ傾くボードを自作しました。</p>
       </article>
       <article class="craft-card craft-card--warm">
-        <h3>体験者の感想を受けて、<span class="nb">ガイド矢印を外しました</span></h3>
+        <h4>体験者の感想を受けて、<span class="nb">ガイド矢印を外しました</span></h4>
         <p>次のリングを示す矢印は、酔いやすいという感想を受けて外しました。街の建物と影も減らし、動きを軽くしています。</p>
       </article>
       <article class="craft-card">
-        <h3>展示で100人以上に<span class="nb">体験してもらいました</span></h3>
-        <p><a href="https://www.ritsumei.ac.jp/news/detail?id=4475" target="_blank" rel="noopener noreferrer">いばらき×立命館DAY2026</a>と<a href="https://ibaraki.ritsumei.ac.jp/gw2026/" target="_blank" rel="noopener noreferrer">GLOBAL WEEK 2026</a>で展示しました。展示版では左右にも曲がれるようにし、速度に合わせた風と音や子ども向けモードも加えました。</p>
+        <h4>展示版では<span class="nb">左右にも曲がれるようにしました</span></h4>
+        <p>速度に合わせた風と音や、子ども向けモードも加えました。</p>
       </article>
     </div>
 
   </div>
 </section>
-<!-- 5. 受賞とテレビ紹介 -->
-<section class="section" id="media">
+<!-- まとまりB：展示・受賞・テレビ（研究室の外での紹介） -->
+<div class="part-head part-head--warm" id="outreach">
   <div class="container">
-    <h2 class="section-title">受賞とテレビ紹介</h2>
+    <h2 class="part-title">展示・受賞・テレビ</h2>
+    <p class="part-lead">学会・展示会・テレビでの紹介</p>
+  </div>
+</div>
+<section class="section" id="media" aria-labelledby="outreach-title">
+  <div class="container">
+    <h3 class="sr-only" id="outreach-title">受賞・展示・テレビ紹介</h3>
 
     <div class="media-grid media-grid--tv">
       <img class="tv-photo" src="img/nhk_doerai_pr.png" alt="NHK Eテレ「どえらい大学。」の広報用画像。バランスボードにうつ伏せで乗りVRゴーグルで体験する様子、右上のモニターに映るVR内の街コース、「学生の挑戦だらけのH棟に潜入！」の文字が写っています。">
       <div class="media-text">
         <article class="media-card award-card">
-          <h3><span class="nb">ヒューマンインタフェース</span><span class="nb">シンポジウム2026で</span><span class="nb award-inline">優秀プレゼンテーション賞</span></h3>
+          <h4><span class="nb">ヒューマンインタフェース</span><span class="nb">シンポジウム2026で</span><span class="nb award-inline">優秀プレゼンテーション賞</span></h4>
           <p>2026年9月、岡山大学での発表です。審査員の選考で選ばれました。</p>
         </article>
+        <article class="media-card">
+          <h4><span class="nb">展示で100人以上に</span><span class="nb">体験してもらいました</span></h4>
+          <p>いばらき×立命館DAY2026とRITSUMEIKAN GLOBAL WEEK 2026で展示しました。</p>
+        </article>
         <article class="media-card" id="tv">
-          <h3><span class="nb">NHK Eテレ「どえらい大学。」で</span><span class="nb">紹介されます</span></h3>
+          <h4><span class="nb">NHK Eテレ「どえらい大学。」で</span><span class="nb">紹介されます</span></h4>
           <p>RITSUMEIKAN GLOBAL WEEK 2026（11月）で取材を受けました。</p>
           <div class="tv-schedule"><strong>放送予定：</strong><span class="nb">2026年12月12日（土）</span><span class="nb">20:30〜21:00</span><span class="nb">（NHK Eテレ）</span></div>
         </article>
@@ -1534,14 +1561,11 @@ const COURSE = [
   { distance: 310, height: 14, radius: 5.6 },
   { distance: 408, height: 31, radius: 6.4 },
 ];
-// 左右の通り道（12/09 本人：展示版のように左右にも曲がる）。高い区間だけで左右へ振り、低いリングの前後は中央を飛ぶ
-// （道沿いのビルに翼がかからないように）。sin³の山にして、曲がり始めと終わりも傾きが急に変わらないようにする
-const LANE_BUMPS = [
-  { from: -10, to: 95, amp: 7 },
-  { from: 172, to: 268, amp: 8 },
-  { from: 350, to: 440, amp: -8 },
-];
-const BANK_BOOST = 0.6; // 曲がるときの機体の傾きを見やすく強める
+// 左右の通り道（12/09 本人：展示版のように左右にも曲がる。「リングをもっと左右に振って」）。
+// リングごとの横位置。大きく振る・同じ側へ続ける・小さく戻すを混ぜる。街の建物の屋上は地面（-24）から最大20 mで
+// 機体より十分低く、横の山は中心から80 m以上離れているので、±30 mまでは何にも重ならない。
+const LANE_X = [6, -24, -14, 26, 12];
+const BANK_BOOST = 1.1; // 曲がるときの機体の傾きを見やすく強める
 const BANK_SPRING = 4.5;
 const TO_RADIANS = Math.PI / 180;
 const START_HEIGHT = 19;
@@ -1556,19 +1580,36 @@ const CITY_ROAD = 3.6;
 const CITY_WALK = 5.6;
 const CITY_GROUND = -24;
 const CITY_PHASE = 450; // 開いたときに街の中から始まるようにずらす
-function laneAt(d) {
-  const p = ((d % LAP_LEN) + LAP_LEN) % LAP_LEN;
-  let x = 0, dx = 0, ddx = 0;
-  for (const b of LANE_BUMPS) {
-    // 周の境目をまたぐ山（fromが負）は、前の周の位置でも見る
-    const q = p > b.from && p < b.to ? p : p - LAP_LEN;
-    if (q <= b.from || q >= b.to) continue;
-    const k = Math.PI / (b.to - b.from), sn = Math.sin(k * (q - b.from)), cs = Math.cos(k * (q - b.from));
-    x += b.amp * sn * sn * sn;
-    dx += b.amp * 3 * sn * sn * cs * k;
-    ddx += b.amp * (6 * sn * cs * cs - 3 * sn * sn * sn) * k * k;
+// 周期のある3次スプライン（曲がり具合まで連続なので、機体の傾きが跳ねない。周の境目でもつながる）
+const laneSpline = (() => {
+  const n = COURSE.length, t = COURSE.map(g => g.distance), y = LANE_X;
+  const h = t.map((v, i) => (i + 1 < n ? t[i + 1] : t[0] + LAP_LEN) - v);
+  const A = Array.from({ length: n }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i < n; i++) {
+    const p = (i + n - 1) % n, q = (i + 1) % n;
+    A[i][p] += h[p]; A[i][i] += 2 * (h[p] + h[i]); A[i][q] += h[i];
+    A[i][n] = 6 * ((y[q] - y[i]) / h[i] - (y[i] - y[p]) / h[p]);
   }
-  return { x, dx, ddx };
+  for (let c = 0; c < n; c++) {
+    for (let r = c + 1; r < n; r++) { const k = A[r][c] / A[c][c]; for (let j = c; j <= n; j++) A[r][j] -= k * A[c][j]; }
+  }
+  const M = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let v = A[r][n]; for (let j = r + 1; j < n; j++) v -= A[r][j] * M[j]; M[r] = v / A[r][r]; }
+  return { t, y, h, M, n };
+})();
+function laneAt(d) {
+  const { t, y, h, M, n } = laneSpline;
+  let p = ((d % LAP_LEN) + LAP_LEN) % LAP_LEN;
+  if (p < t[0]) p += LAP_LEN;
+  let i = n - 1;
+  for (let k = 0; k < n - 1; k++) if (p >= t[k] && p < t[k + 1]) { i = k; break; }
+  const j = (i + 1) % n, H = h[i], a = t[i] + H - p, b = p - t[i];
+  const ci = y[i] / H - M[i] * H / 6, cj = y[j] / H - M[j] * H / 6;
+  return {
+    x: M[i] * a * a * a / (6 * H) + M[j] * b * b * b / (6 * H) + ci * a + cj * b,
+    dx: -M[i] * a * a / (2 * H) + M[j] * b * b / (2 * H) - ci + cj,
+    ddx: (M[i] * a + M[j] * b) / H,
+  };
 }
 const riverX = v => 46 * Math.sin(v * Math.PI * 2 / CITY_P) + 16 * Math.sin(v * Math.PI * 4 / CITY_P + 1.3);
 const AUTO_DELAY = 4200;
