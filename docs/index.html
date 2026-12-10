@@ -1636,7 +1636,6 @@ function laneAt(d) {
     ddx: (M[i] * a + M[j] * b) / H,
   };
 }
-const riverX = v => 46 * Math.sin(v * Math.PI * 2 / CITY_P) + 16 * Math.sin(v * Math.PI * 4 / CITY_P + 1.3);
 const AUTO_DELAY = 4200;
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const clampInput = v => clamp(v, -MAX_INPUT, MAX_INPUT);
@@ -2009,6 +2008,28 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(1800, 28, 18), skyMat);
   sky.renderOrder = -2;
 
+  // 12/10 本人「川が街の中にまで入っていて不自然」：川は野山の区間だけ谷の中を曲がって流れ、
+  // 街の手前で谷の左の山すそへ寄り、街の外側（建物のない縁）を通る
+  const CITY_HALF = mobile ? 150 : 215;
+  const VALLEY_WIDEN = mobile ? 70 : 115;
+  const smoothJs = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  const wrapU = u => ((u % CITY_P) + CITY_P) % CITY_P;
+  const citynessAt = u => { const v = wrapU(u); return smoothJs(0, 80, v) * (1 - smoothJs(CITY_LEN - 80, CITY_LEN, v)); };
+  const valleyEdge = u => 95 + VALLEY_WIDEN * citynessAt(u);
+  const riverX = u => {
+    const v = wrapU(u);
+    const meander = 46 * Math.sin(v * Math.PI * 2 / CITY_P) + 16 * Math.sin(v * Math.PI * 4 / CITY_P + 1.3);
+    const toSide = v < 730 ? 1 - smoothJs(560, 650, v) : smoothJs(790, 880, v);
+    return meander + (-(valleyEdge(v) - 30) - meander) * toSide;
+  };
+  const riverSlope = u => riverX(u + 0.5) - riverX(u - 0.5);
+  // 野山の区間の橋（川を渡る土の道つき）
+  const bridges = [705, 842].map(u => {
+    const x = riverX(u), s = riverSlope(u), k = Math.hypot(1, s);
+    return { u, x, s, tx: s / k, tu: 1 / k };
+  });
+  const glslF = v => v.toFixed(4);
+
   // 2. Green land with a winding river (the Unity course: mountains, a river valley, a city)
   const cloudGeo = new THREE.PlaneGeometry(3400, 2800);
   cloudGeo.rotateX(-Math.PI / 2);
@@ -2016,7 +2037,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   const cloudMat = new THREE.ShaderMaterial({
     uniforms: {
       travel: { value: 0 },
-      cityHalf: { value: mobile ? 150 : 215 },
+      cityHalf: { value: CITY_HALF },
       haze: { value: palette.horizon },
     },
     vertexShader: shaderVertex,
@@ -2048,6 +2069,13 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
         v += 0.12 * noise(p);
         return v + 0.06 * noise(p * 2.07);
       }
+      // 橋へ続く土の道（川と直角に、橋の両側へ）
+      float path(vec2 q, vec2 c, vec2 t) {
+        vec2 d = q - c;
+        float across = abs(dot(d, t));
+        float along = abs(dot(d, vec2(t.y, -t.x)));
+        return (1.0 - smoothstep(1.5, 2.3, across)) * (1.0 - smoothstep(56.0, 66.0, along)) * smoothstep(9.0, 12.0, along);
+      }
       void main() {
         vec2 w = vec2(vPosition.x, vPosition.z - travel);
         vec2 p = w * 0.018;
@@ -2058,16 +2086,44 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
         float field = smoothstep(0.58, 0.7, fbm(w * 0.035 + 9.0));
         grass = mix(grass, vec3(0.5, 0.58, 0.32), field * 0.4);
         grass *= 0.9 + fine * 0.2;
-        // 川（街と同じ周期で曲がる）
+        // 川（JSの riverX と同じ式。野山では谷の中を曲がり、街の区間は谷の左の山すそ）
         float wy = w.y + ${CITY_PHASE.toFixed(1)};
-        float rx = 46.0 * sin(wy * ${(Math.PI * 2 / CITY_P).toFixed(8)}) + 16.0 * sin(wy * ${(Math.PI * 4 / CITY_P).toFixed(8)} + 1.3);
-        float dist = abs(w.x - rx);
+        float u = mod(wy, ${CITY_P.toFixed(1)});
+        float t0 = clamp(u / 80.0, 0.0, 1.0), t1 = clamp((u - ${(CITY_LEN - 80).toFixed(1)}) / 80.0, 0.0, 1.0);
+        float s0 = t0 * t0 * (3.0 - 2.0 * t0), s1 = t1 * t1 * (3.0 - 2.0 * t1);
+        float cityU = s0 * (1.0 - s1);
+        float valleyX = 95.0 + ${VALLEY_WIDEN.toFixed(1)} * cityU;
+        float meander = 46.0 * sin(u * ${(Math.PI * 2 / CITY_P).toFixed(8)}) + 16.0 * sin(u * ${(Math.PI * 4 / CITY_P).toFixed(8)} + 1.3);
+        float toSide = u < 730.0 ? 1.0 - smoothstep(560.0, 650.0, u) : smoothstep(790.0, 880.0, u);
+        float rx = mix(meander, 30.0 - valleyX, toSide);
+        // 街の入口・出口で川が斜めに山すそへ寄るところは、向きに直角な距離で幅をそろえる
+        float rs = ${(VALLEY_WIDEN * 6 / 80).toFixed(4)} * (t0 * (1.0 - t0) * (1.0 - s1) - s0 * t1 * (1.0 - t1)) * toSide;
+        float dist = abs(w.x - rx) * inversesqrt(1.0 + rs * rs);
         float bank = 1.0 - smoothstep(9.0, 15.0, dist);
         float water = 1.0 - smoothstep(6.5, 8.0, dist);
-        // 街の広がり：進む向きに周期で、一部が街。端はなだらかに野山へ
-        float u = mod(wy, ${CITY_P.toFixed(1)});
-        float city = smoothstep(0.0, 80.0, u) * (1.0 - smoothstep(${CITY_LEN.toFixed(1)} - 80.0, ${CITY_LEN.toFixed(1)}, u));
-        city *= 1.0 - smoothstep(cityHalf - 70.0, cityHalf, abs(w.x));
+        // 街の広がり：進む向きに周期で、一部が街。端はなだらかに野山へ。川のまわりは街にしない
+        float city = cityU * (1.0 - smoothstep(cityHalf - 70.0, cityHalf, abs(w.x)));
+        city *= smoothstep(18.0, 34.0, dist);
+        // 12/10 本人「川のまわりが少し寂しい」：野山の谷底に畑（区画・畝・あぜの草）と、橋へ続く土の道
+        vec2 cell = vec2(w.x / 30.0, u / 38.0);
+        vec2 rowsW = fwidth(cell) * 10.0;
+        if (cityU < 0.999) {
+          float farm = (1.0 - cityU) * smoothstep(24.0, 34.0, dist) * (1.0 - smoothstep(valleyX - 26.0, valleyX - 12.0, abs(w.x)));
+          vec2 cid = floor(cell), cf = fract(cell);
+          float hs = hash(cid + 7.0);
+          bool alongX = hs > 0.69;
+          float rowsAA = smoothstep(0.25, 0.9, alongX ? rowsW.x : rowsW.y);
+          float rows = mix(step(0.5, fract((alongX ? cell.x : cell.y) * 10.0)), 0.5, rowsAA);
+          vec3 crop = hs > 0.84 ? vec3(0.72, 0.64, 0.36) : hs > 0.62 ? vec3(0.46, 0.60, 0.25) : vec3(0.50, 0.40, 0.27);
+          crop *= 0.86 + 0.14 * rows;
+          float edgeDist = min(min(cf.x, 1.0 - cf.x) * 30.0, min(cf.y, 1.0 - cf.y) * 38.0);
+          crop = mix(vec3(0.27, 0.38, 0.18), crop, smoothstep(0.9, 1.8, edgeDist));
+          grass = mix(grass, crop, farm * step(0.36, hs));
+          vec2 q = vec2(w.x, u);
+          float dirt = 0.0;
+          ${bridges.map(b => `dirt = max(dirt, path(q, vec2(${glslF(b.x)}, ${glslF(b.u)}), vec2(${glslF(b.tx)}, ${glslF(b.tu)})));`).join('\n          ')}
+          grass = mix(grass, vec3(0.60, 0.53, 0.40) * (0.92 + fine * 0.16), dirt * 0.9);
+        }
         vec3 river = mix(vec3(0.22, 0.45, 0.62), vec3(0.52, 0.72, 0.84), fine * 0.6);
         vec3 countryCol = mix(grass, vec3(0.55, 0.52, 0.42), bank * 0.8);
         countryCol = mix(countryCol, river, water);
@@ -2106,11 +2162,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
           float lineFade = smoothstep(0.35, 1.0, max(fwx, fwz));
           roadCol = mix(roadCol, asphalt * 1.08, lineFade);
           vec3 cityCol = mix(street, roadCol, road);
-          // 街では石の護岸。道路は橋で川を渡る
-          float embank = 1.0 - smoothstep(8.0, 10.5, dist);
-          vec3 canal = mix(cityCol, vec3(0.56, 0.55, 0.5), embank);
-          canal = mix(canal, river, water * (1.0 - road));
-          col = mix(countryCol, canal, city);
+          col = mix(countryCol, cityCol, city);
         }
         float d = distance(vPosition, cameraPosition);
         float fog = 1.0 - exp(-d * 0.0012);
@@ -2126,7 +2178,7 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
   const city = (() => {
     const rand = (() => { let a = 20261209; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
     const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
-    const half = mobile ? 150 : 215;
+    const half = CITY_HALF;
     const mask = (u, x) => smooth(0, 80, u) * (1 - smooth(CITY_LEN - 80, CITY_LEN, u)) * (1 - smooth(half - 70, half, Math.abs(x)));
     const colors = ['#8d9096', '#a7a9a6', '#c9c8c2', '#6e7782', '#b5aa9b', '#9da3a8', '#7d8288', '#3f4a57', '#8a5a44'];
     const weights = [3, 3, 3, 2, 2, 2, 2, 1.4, 0.8];
@@ -2145,7 +2197,8 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
           if (rand() > m * 0.92) continue;
           const x = cx + ox * inner / 4, u = cu + oz * inner / 4;
           if (Math.abs(x) < 9) continue;
-          if (Math.abs(x - riverX(u)) < 17) continue;
+          // 川のまわり（街の縁を流れる）には建てない
+          if (Math.abs(x - riverX(u)) / Math.hypot(1, riverSlope(u)) < 30 + size * 0.4) continue;
           const sx = size * (0.62 + rand() * 0.3), sz = size * (0.62 + rand() * 0.3);
           // 機体とリングの通り道（中央）は低く、外へ行くほど高いビル。街の端は低くする
           const cap = near ? 20 : Math.abs(cx) < 110 ? 42 : 62;
@@ -2296,6 +2349,148 @@ function createSkyWorld(THREE, canvas, root, glInfo) {
     };
   })();
   if (mobile) city.setLevel(1);
+
+  // 2b'. 川沿いの景色（12/10 本人「街以外の区間で川のまわりが少し寂しい」）：木・葦の茂み・岩・家・橋。
+  // 形ごとに1つのInstancedMeshにまとめて4回の描画で出し、街と同じく同じ並びを2組流す
+  const countryside = (() => {
+    const rand = (() => { let a = 20261210; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+    const items = { ball: [], cone: [], box: [], roof: [] };
+    const add = (kind, x, u, y, sx, sy, sz, rotY, color) => {
+      items[kind].push({ x, u, y, sx, sy, sz, rotY, col: new THREE.Color(color).offsetHSL((rand() - 0.5) * 0.02, 0, (rand() - 0.5) * 0.08) });
+    };
+    const pick = list => list[Math.floor(rand() * list.length)];
+    const flatLimit = u => valleyEdge(u) - 6;
+    const cityAt = (x, u) => citynessAt(u) * (1 - smoothJs(CITY_HALF - 70, CITY_HALF, Math.abs(x)));
+    const leaf = ['#3f6a2e', '#4d7a35', '#355c2a', '#5a8a3c', '#46703a'];
+    const pine = ['#2f5530', '#3a6236', '#2c4d2e'];
+    const tree = (x, u) => {
+      if (rand() < 0.6) {
+        const h = 5 + rand() * 4, r = 2.4 + rand() * 1.6;
+        add('ball', x, u, 0.4, r, h / 2, r * (0.85 + rand() * 0.3), rand() * Math.PI, pick(leaf));
+      } else {
+        const r = 2 + rand() * 1.2;
+        add('cone', x, u, 0, r, 7 + rand() * 5, r, 0, pick(pine));
+      }
+    };
+    // 川の両岸：木の並び、野山では葦の茂みと岩
+    const stepU = mobile ? 10 : 5;
+    for (let u = 0; u < CITY_P; u += stepU) {
+      const k = Math.hypot(1, riverSlope(u));
+      const country = 1 - citynessAt(u);
+      for (const s of [-1, 1]) {
+        if (rand() < 0.42) {
+          const uu = u + (rand() - 0.5) * stepU;
+          const x = riverX(uu) + s * (13 + Math.pow(rand(), 1.5) * 24) * k;
+          if (Math.abs(x) < flatLimit(uu) && (cityAt(x, uu) < 0.05 || Math.abs(x - riverX(uu)) / k < 28)) tree(x, uu);
+        }
+        if (country > 0.5 && rand() < 0.55) {
+          const n = mobile ? 2 : 2 + Math.floor(rand() * 2);
+          const d = 7.4 + rand() * 2.6;
+          for (let i = 0; i < n; i++) {
+            const uu = u + (rand() - 0.5) * 3.2;
+            const x = riverX(uu) + s * (d + (rand() - 0.5) * 1.6) * k;
+            const r = 0.6 + rand() * 0.45;
+            add('cone', x, uu, 0, r, 2.1 + rand() * 1.6, r, 0, pick(['#8c9a4a', '#a3a35a', '#7a8a3c', '#b0a86a']));
+          }
+        }
+        if (country > 0.3 && rand() < 0.12) {
+          const uu = u + (rand() - 0.5) * stepU;
+          const x = riverX(uu) + s * (5.5 + rand() * 3.5) * k;
+          add('ball', x, uu, -0.45, 1.2 + rand() * 1.6, 0.6 + rand() * 0.7, 1.1 + rand() * 1.5, rand() * Math.PI, pick(['#8a8a82', '#9a968a', '#77786f']));
+        }
+      }
+    }
+    // 谷のすその林（野山の区間）
+    for (let u = 560; u < CITY_P + 40; u += mobile ? 16 : 8) {
+      for (const s of [-1, 1]) {
+        if (rand() > 0.55) continue;
+        const uu = wrapU(u + (rand() - 0.5) * 6);
+        if (citynessAt(uu) > 0.2) continue;
+        const x = s * (flatLimit(uu) - rand() * 22);
+        if (Math.abs(x - riverX(uu)) < 16) continue;
+        tree(x, uu);
+      }
+    }
+    // 畑のそばの小さな家（野山の区間）。家のそばに木を1〜2本
+    const houses = mobile ? 6 : 10;
+    for (let i = 0, tries = 0; i < houses && tries < 200; tries++) {
+      const u = 590 + rand() * 290;
+      const k = Math.hypot(1, riverSlope(u));
+      const x = riverX(u) + (rand() < 0.5 ? -1 : 1) * (28 + rand() * 40) * k;
+      if (Math.abs(x) > flatLimit(u) - 10) continue;
+      if (bridges.some(b => Math.abs(b.u - u) < 14)) continue;
+      const w = 5.5 + rand() * 2.5, dpt = 6.5 + rand() * 3, h = 3.2 + rand() * 1.2;
+      const rot = Math.atan(riverSlope(u)) + (rand() < 0.5 ? 0 : Math.PI / 2) + (rand() - 0.5) * 0.3;
+      add('box', x, u, 0, w, h, dpt, rot, pick(['#e8e2d2', '#d9cdb5', '#c9b79a', '#f0ebe0']));
+      add('roof', x, u, h, w * 1.18, 2.2 + rand() * 0.8, dpt * 1.08, rot, pick(['#8a3b2e', '#4b5563', '#6b4a35', '#7a2f2a']));
+      for (let t = 0; t < 1 + Math.floor(rand() * 2); t++) tree(x + (rand() - 0.5) * 22, u + (rand() - 0.5) * 22);
+      i++;
+    }
+    // 橋：板と手すり（川と直角）
+    for (const b of bridges) {
+      const rot = Math.atan(b.s);
+      add('box', b.x, b.u, 1.1, 30, 0.9, 4.2, rot, '#9a8466');
+      for (const o of [-1.9, 1.9]) add('box', b.x + o * b.tx, b.u + o * b.tu, 2.0, 30, 0.9, 0.35, rot, '#5d4c3a');
+      for (const o of [-8, 8]) add('box', b.x + o / Math.hypot(1, b.s), b.u - o * b.s / Math.hypot(1, b.s), -0.4, 1.6, 1.6, 3.8, rot, '#8f8c84');
+    }
+
+    const geos = {
+      ball: new THREE.IcosahedronGeometry(1, 0).translate(0, 1, 0),
+      cone: new THREE.ConeGeometry(1, 1, mobile ? 5 : 7, 1, true).translate(0, 0.5, 0),
+      box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+      // 切妻の屋根：三角柱（棟は奥行きの向き）
+      roof: new THREE.CylinderGeometry(1, 1, 1, 3).rotateX(-Math.PI / 2).translate(0, 0.5, 0).scale(1 / Math.sqrt(3), 1 / 1.5, 1),
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { haze: cityShared.haze, sunDir: { value: new THREE.Vector3(14, 22, -18).normalize() } },
+      vertexShader: `
+        uniform vec3 sunDir;
+        varying vec3 vCol;
+        varying float vDist;
+        void main() {
+          vec3 n = normalize(mat3(instanceMatrix) * normal);
+          vCol = instanceColor * (0.5 + 0.6 * max(dot(n, sunDir), 0.0) + 0.1 * n.y);
+          vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          vDist = length(mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 haze;
+        varying vec3 vCol;
+        varying float vDist;
+        void main() {
+          gl_FragColor = vec4(mix(vCol, haze, (1.0 - exp(-vDist * 0.0012)) * 0.9), 1.0);
+          #include <colorspace_fragment>
+        }
+      `,
+    });
+    // 進む向きは u が小さくなる向き。街の縁の木は建物と同じ組（0と−900）、
+    // 野山の区間（u≈540〜920）は街の先にあたる組（−900と−1800）に置く（巻き戻しの前後で途切れない）
+    const group = new THREE.Group();
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    let total = 0;
+    for (const [kind, list] of Object.entries(items)) {
+      if (!list.length) continue;
+      const mesh = new THREE.InstancedMesh(geos[kind], mat, list.length * 2);
+      list.forEach((it, i) => {
+        const u = wrapU(it.u);
+        const country = citynessAt(u) < 0.5;
+        const uu = country && u < 200 ? u + CITY_P : u;
+        q.setFromAxisAngle(up, it.rotY);
+        [country ? 1 : 0, country ? 2 : 1].forEach((copy, c) => {
+          m4.compose(pos.set(it.x, CITY_GROUND + it.y, uu - CITY_P * copy), q, scl.set(it.sx, it.sy, it.sz));
+          mesh.setMatrixAt(i * 2 + c, m4);
+          mesh.setColorAt(i * 2 + c, it.col);
+        });
+      });
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      total += list.length * 2;
+    }
+    return { group, count: total };
+  })();
+  city.group.add(countryside.group);
 
   // 2c. 横の山：街の区間は谷が広く、野山の区間は狭い峡谷。街と同じ周期で流れる
   const sideMountains = (() => {
