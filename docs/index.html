@@ -381,10 +381,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
   pointer-events: auto;
   touch-action: manipulation;
 }
-.sky-actions button:hover, .sky-actions button[aria-pressed="true"] {
+.sky-actions button[aria-pressed="true"] {
   border-color: var(--amber-bright);
   color: var(--amber-bright);
 }
+/* 12/22 スマホでは押したあとも:hoverが残り、オフにしてもオンの色に見えたので、マウスの環境だけにする */
+@media (hover: hover) {
+  .sky-actions button:hover { border-color: var(--amber-bright); color: var(--amber-bright); }
+}
+/* 傾き操縦のオンは塗りつぶして、オフとはっきり分ける */
+.sky-actions [data-sky-tilt][aria-pressed="true"] { background: var(--amber); border-color: var(--amber); color: var(--sky-deep); }
 .sky-actions button:disabled { opacity: 0.55; cursor: default; }
 .sky-status { margin: 5px 0 0; color: #ffe1b8; font-size: 0.75rem; }
 .sky-status:empty { margin: 0; height: 0; overflow: hidden; }
@@ -3421,6 +3427,7 @@ async function mountSkyScene(root) {
       clearTimeout(tiltTimer);
       tiltBtn.setAttribute('aria-pressed', 'true');
       tiltBtn.textContent = '傾き操縦をやめる';
+      showStatus('スマホの傾きで操縦しています。もう一度押すと止まります。');
       setInput(0);
     } else if (tiltAxisKey !== axisKey) {
       tiltZero = angle;
@@ -3450,7 +3457,7 @@ async function mountSkyScene(root) {
 
   tiltBtn.addEventListener('click', async () => {
     if (!tiltEvent) return;
-    if (tiltEnabled || tiltPending) { stopTilt(); showStatus(''); syncLoop(); return; }
+    if (tiltEnabled || tiltPending) { stopTilt('傾きでの操縦を止めました。'); syncLoop(); return; }
     const attempt = ++tiltAttempt;
     tiltPending = true;
     tiltBtn.textContent = '傾きを確認中…';
