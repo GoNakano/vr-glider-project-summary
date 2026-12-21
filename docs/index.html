@@ -1165,6 +1165,14 @@ h1, h2, h3, h4 { text-wrap: balance; }
 @media (max-width: 640px) {
   .sky-pick { min-height: 32px; padding: 3px 9px; font-size: 0.76rem; }
 }
+@media (max-width: 820px) {
+  .sky-scene[data-tilt-available] .sky-hud > div:first-child .sky-gains { margin-right: 120px; }
+  .sky-scene[data-tilt-available] .sky-pick { min-width: 29px; min-height: 32px; }
+}
+@media (max-width: 380px) {
+  .sky-scene[data-tilt-available] .sky-hud > div:first-child .sky-gains { gap: 2px; margin-right: 108px; }
+  .sky-scene[data-tilt-available] .sky-pick { width: 32px; min-width: 32px; padding-inline: 0; }
+}
 </style>
 </head>
 <body>
@@ -3158,7 +3166,9 @@ async function mountSkyScene(root) {
     const ready = Boolean(world && !failed);
     slider.tabIndex = -1;
     slider.setAttribute('aria-disabled', 'true');
-    tiltBtn.hidden = true;
+    tiltBtn.hidden = !(ready && coarse.matches && tiltEvent);
+    root.toggleAttribute('data-tilt-available', !tiltBtn.hidden);
+    if (tiltBtn.hidden && (tiltEnabled || tiltPending)) stopTilt();
     stepBtns.forEach(btn => { btn.disabled = !ready; });
     updateAutoBtn();
     syncAudioUI();
@@ -3354,6 +3364,7 @@ async function mountSkyScene(root) {
   }, sig);
 
   // 12/08 本人の判断：カーソル・タッチ・キーでの操縦はなくし、自動のアニメーションだけにする
+  // 12/22 本人：スマホの傾きで動かすのだけ採用（最初はオフ、ボタンを押したときだけ。PC・指では動かさない）
 
   slider.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch' || touch || tiltEnabled || !world || failed) return;
