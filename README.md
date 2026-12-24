@@ -12,7 +12,7 @@
 
 - Tenro Hanamitsu, Hideto Niimi, Go Nakano, Yusei Yoshida, Ryoichi Watanabe, Marie M. Morita, Satoshi Hashiguchi, Fumihisa Shibata, Asako Kimura. **SKY HIGH!!!: A VR Flight Experience Using Tilt Illusion in a Prone Posture.** In *Proceedings of the 32nd ACM Symposium on Virtual Reality Software and Technology (VRST 2026)*, Demo. [https://doi.org/10.1145/3822517.3849972](https://doi.org/10.1145/3822517.3849972)
 - 2026年11月17日、東北大学（仙台）の国際会議VRST 2026でデモを展示しました。筆頭著者がポスターで研究内容を説明し、私は共著者として体験者へのデモ案内と、システム・通信・ハードの仕組みの説明を他の著者と協力して英語で担当しました。
-- 新美 秀人, 花光 天朗, 中野 剛, 他. 「SKY HIGH!!!：腹臥位における傾斜錯覚を利用したVR飛行体験」, ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）. **優秀プレゼンテーション賞（審査員による選考）を受賞しました**（[受賞者一覧](https://jp.his.gr.jp/symposium/award2026/)）。
+- 新美 秀人, 花光 天朗, 中野 剛, 他. 「SKY HIGH!!!：腹臥位における傾斜錯覚を利用したVR飛行体験」, ヒューマンインタフェースシンポジウム2026（2026年9月、岡山大学）. **優秀プレゼンテーション賞（審査員による選考）を受賞しました**（[受賞者一覧](https://jp.his.gr.jp/events/symposium2026/award2026/)）。
 
 ### 展示・テレビ紹介
 
