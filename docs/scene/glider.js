@@ -286,7 +286,14 @@ export function createGlider(C) {
   drawLivery();
   const tex = (cv, srgb) => { const t = new THREE.CanvasTexture(cv); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = mobile ? 4 : 12; return t; };
   const wingMap = tex(cvC, true), wingBump = mobile ? null : tex(cvB, false);
-  document.fonts?.load?.('italic 800 80px Outfit').then(() => { drawLivery(); wingMap.needsUpdate = true; if (wingBump) wingBump.needsUpdate = true; }).catch(() => {});
+  // 書体のCSSはあとから届くことがあるので、使えるようになった時点で文字を描き直す
+  const useFont = async () => {
+    const faces = await document.fonts.load('italic 800 80px Outfit').catch(() => []);
+    if (!faces.length) return;
+    document.fonts.removeEventListener('loadingdone', useFont);
+    drawLivery(); wingMap.needsUpdate = true; if (wingBump) wingBump.needsUpdate = true;
+  };
+  if (document.fonts?.load) { document.fonts.addEventListener('loadingdone', useFont); useFont(); }
 
   /* ---------- 材質 ---------- */
   const env = C.env ? { envMap: C.env } : {};

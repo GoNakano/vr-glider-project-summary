@@ -7,6 +7,9 @@ export const CITY_WALK = 5.6;    // 歩道の外側まで
 export const MAIN_ROAD = 6.0;    // 中央の大通り（x=0）の半分の幅
 export const GROUND_Y = -24;
 export const CITY_PHASE = 450;
+// 地面は3周期ぶん（いつでも1690m先まで）並べ、その手前で空気に溶かしきる
+export const LAND_COPIES = 3;
+const HAZE_NEAR = 620, HAZE_FAR = 1640;
 
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
@@ -66,10 +69,11 @@ export function createCommon(THREE, { mobile, renderer }) {
       vec3 dir = v / max(d, 0.001);
       float low = exp(-max(wp.y - ${GROUND_Y.toFixed(1)}, 0.0) * 0.009);
       float f = 1.0 - exp(-max(d - 60.0, 0.0) * uFog * mix(0.55, 1.0, low));
-      // 谷底の遠くにたまるもや：奥の街と山すその境目を溶かす
-      f = max(f, smoothstep(330.0, 590.0, d) * exp(-max(wp.y - ${GROUND_Y.toFixed(1)}, 0.0) * 0.024) * 0.97);
+      // 谷の奥は地平線の空気に溶ける。先の街や丘は、ここから少しずつ見えてくる
+      float edge = smoothstep(${HAZE_NEAR.toFixed(1)}, ${HAZE_FAR.toFixed(1)}, d);
+      f = 1.0 - (1.0 - f) * (1.0 - edge);
       vec3 air = mix(uHaze, uHazeSun, pow(max(dot(dir, uSunDir), 0.0), 5.0) * 0.6);
-      return mix(c, air, clamp(f, 0.0, 1.0) * 0.96);
+      return mix(c, air, clamp(f, 0.0, 1.0) * mix(0.96, 1.0, edge));
     }
   `;
   const NOISE_GLSL = `
@@ -125,7 +129,7 @@ export function createCommon(THREE, { mobile, renderer }) {
         .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${o.rough || ''}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${o.emissive || ''}`)
         .replace('#include <tonemapping_fragment>', `${o.final || ''}
-          gl_FragColor.rgb = applyAir(gl_FragColor.rgb, vWPos);
+          ${o.air || 'gl_FragColor.rgb = applyAir(gl_FragColor.rgb, vWPos);'}
           #include <tonemapping_fragment>`);
     };
     const key = o.key || 'air';
@@ -135,8 +139,10 @@ export function createCommon(THREE, { mobile, renderer }) {
 
   // land（進む向きに流れるグループ）へ、周期つきで置くときの写しの番号。街の区間は0と1、野山の区間は1と2
   const copiesFor = u => (citynessAt(u) < 0.5 ? [1, 2] : [0, 1]);
+  // その先の写し（790mより奥だけに出る）。影を落とさない軽い形で描く
+  const farCopy = u => (citynessAt(u) < 0.5 ? 3 : 2);
   const zFor = (u, copy) => { const v = wrapU(u); return (citynessAt(v) < 0.5 && v < 200 ? v + CITY_P : v) - CITY_P * copy; };
 
   return { THREE, mobile, renderer, atmo, sunDir, SUN_INTENSITY, SKY_INTENSITY, AIR_GLSL, NOISE_GLSL, patch,
-    CITY_HALF, VALLEY_WIDEN, citynessAt, valleyEdge, cityAt, riverX, riverSlope, bridges, copiesFor, zFor };
+    CITY_HALF, VALLEY_WIDEN, citynessAt, valleyEdge, cityAt, riverX, riverSlope, bridges, copiesFor, farCopy, zFor };
 }

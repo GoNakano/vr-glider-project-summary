@@ -498,7 +498,7 @@ export async function createSkyWorld(THREE, canvas, root, glInfo, course) {
     C = createCommon(THREE, { mobile, renderer });
     const scene = new THREE.Scene();
     resources = makeResources(scene);
-    const camera = new THREE.PerspectiveCamera(48, 1, 0.18, 2600);
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.18, 9000);
     const land = new THREE.Group();
     land.position.z = -CITY_PHASE;
     scene.add(land);

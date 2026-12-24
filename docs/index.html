@@ -15,15 +15,35 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23071e3a'/%3E%3Cpath d='M5 19 L17 11 L27 13 L16 20 Z' fill='%23ffffff'/%3E%3Ccircle cx='26' cy='13' r='2.5' fill='%23e88b28'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+    "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js"
   }
 }
 </script>
+<!-- 冒頭の景色：3Dの準備ができるまで静止画を見せ、部品は先にまとめて読み込む -->
+<link rel="preload" as="image" href="img/hero-wide.webp" type="image/webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="img/hero-tall.webp" type="image/webp" media="(max-aspect-ratio: 9999/10000)" fetchpriority="high">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.core.min.js">
+<link rel="modulepreload" href="./scene/stage.js">
+<link rel="modulepreload" href="./scene/common.js">
+<link rel="modulepreload" href="./scene/sky.js">
+<link rel="modulepreload" href="./scene/nature.js">
+<link rel="modulepreload" href="./scene/city.js">
+<link rel="modulepreload" href="./scene/glider.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/EffectComposer.js" media="(pointer: fine)">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/RenderPass.js" media="(pointer: fine)">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/UnrealBloomPass.js" media="(pointer: fine)">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/ShaderPass.js" media="(pointer: fine)">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/OutputPass.js" media="(pointer: fine)">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/Pass.js" media="(pointer: fine)">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/postprocessing/MaskPass.js" media="(pointer: fine)">
 <style>
 :root {
   --sky-deep: #071e3a;
@@ -1181,8 +1201,9 @@ h1, h2, h3, h4 { text-wrap: balance; }
   .sky-scene[data-tilt-available] .sky-pick { width: 32px; min-width: 32px; padding-inline: 0; }
 }
 /* ===== 12/25 冒頭の3Dを作り直し：景色が主役になるよう、覆いを薄くし、操作の欄は箱をやめる ===== */
-.sky-scene { min-height: min(92svh, 780px); background: linear-gradient(180deg, #2f78c8 0%, #7db6e6 45%, #c9e2f4 70%, #8fb58a 100%); }
-.sky-canvas { opacity: 0; transition: opacity 900ms ease; }
+.sky-scene { min-height: min(92svh, 780px); background: url("img/hero-wide.webp") 64% 27.5% / cover no-repeat, linear-gradient(180deg, #2f78c8 0%, #7db6e6 45%, #c9e2f4 70%, #8fb58a 100%); }
+@media (max-aspect-ratio: 9999/10000) { .sky-scene { background: url("img/hero-tall.webp") 50% 27% / cover no-repeat, linear-gradient(180deg, #2f78c8 0%, #7db6e6 45%, #c9e2f4 70%, #8fb58a 100%); } }
+.sky-canvas { opacity: 0; transition: opacity 600ms ease; }
 .sky-scene[data-rendering] .sky-canvas { opacity: 1; }
 .sky-shade {
   background:

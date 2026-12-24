@@ -1,10 +1,10 @@
 import {
   CITY_P, CITY_LEN, CITY_BLOCK, CITY_ROAD, CITY_WALK, MAIN_ROAD,
-  GROUND_Y, makeRandom, clamp
+  GROUND_Y, LAND_COPIES, makeRandom, clamp
 } from './common.js';
 
 // 後方へ抜けた写しを遠景へ回す。影の頂点にも同じ補正を使う。
-const span = (2 * CITY_P).toFixed(1);
+const span = (LAND_COPIES * CITY_P).toFixed(1);
 const wrapVertex = `
   float cityZ = modelMatrix[3].z + instanceMatrix[3].z;
   float dzCity = -${span} * floor((cityZ + ${span} - 340.0) / ${span});
@@ -715,6 +715,24 @@ export function createCity(C) {
         if (list!==feet) mesh.setColorAt(index,color);
         index++;
       }
+    }
+    if (list===shell || list===trees) {
+      const farGeometry = list===trees && !mobile ? treeGeometry(T,true) : b.geometry.clone();
+      const far = new T.InstancedMesh(farGeometry,b.material,list.length);
+      far.name = b.name+'（奥）';
+      far.frustumCulled = false;
+      far.receiveShadow = true;
+      const farAttr = attr ? new Float32Array(list.length*b.size) : null;
+      list.forEach((item,i) => {
+        mesh.getMatrixAt(i*2,matrix);
+        matrix.setPosition(item.x,GROUND_Y+item.y,C.zFor(item.u,C.farCopy(item.u)));
+        far.setMatrixAt(i,matrix);
+        far.setColorAt(i,color.set(item.color));
+        if (farAttr) farAttr.set(item.extra,i*b.size);
+      });
+      if (farAttr) farGeometry.setAttribute(b.attr,new T.InstancedBufferAttribute(farAttr,b.size));
+      landGroup.add(far);
+      meshes.push({mesh:far,limits:limits.map(n => n/2)});
     }
     if (attr) b.geometry.setAttribute(b.attr,new T.InstancedBufferAttribute(attr,b.size));
     landGroup.add(mesh);

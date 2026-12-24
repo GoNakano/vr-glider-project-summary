@@ -1,5 +1,5 @@
 import {
-  CITY_P, CITY_LEN, CITY_BLOCK, CITY_ROAD, CITY_WALK, MAIN_ROAD, GROUND_Y,
+  CITY_P, CITY_LEN, CITY_BLOCK, CITY_ROAD, CITY_WALK, MAIN_ROAD, GROUND_Y, LAND_COPIES,
   makeRandom, smooth, wrapU, clamp
 } from './common.js';
 
@@ -262,9 +262,9 @@ function makeGround(C, group, grain, contact, flow) {
       gl_FragColor.rgb += skyLight * (0.56 + 0.44 * sunny) + uSunCol * spark * sunny;
     `
   });
-  const geo = new T.PlaneGeometry(1320, CITY_P * 2, 1, mobile ? CITY_P : 1);
+  const geo = new T.PlaneGeometry(1320, CITY_P * LAND_COPIES, 1, mobile ? CITY_P * LAND_COPIES / 2 : 1);
   geo.rotateX(-Math.PI / 2);
-  geo.translate(0, GROUND_Y, END - CITY_P);
+  geo.translate(0, GROUND_Y, END - CITY_P * LAND_COPIES / 2);
   const ground = new T.Mesh(geo, mat);
   ground.receiveShadow = true;
   // 画素の計算が一番重いので、建物や木のあとに描いて、隠れる所を省く
@@ -377,9 +377,9 @@ function makeMountains(C, group, grain, contact) {
       diffuseColor.rgb = hill * (1.0 - shade);
     `
   });
-  const slopes = new T.InstancedMesh(geo, mat, 2);
+  const slopes = new T.InstancedMesh(geo, mat, LAND_COPIES);
   const matrix = new T.Matrix4();
-  for (let i = 0; i < 2; i++) slopes.setMatrixAt(i, matrix.makeTranslation(0,GROUND_Y,-CITY_P*i));
+  for (let i = 0; i < LAND_COPIES; i++) slopes.setMatrixAt(i, matrix.makeTranslation(0,GROUND_Y,-CITY_P*i));
   slopes.receiveShadow = true;
   slopes.renderOrder = 10;
   group.add(slopes);
@@ -389,12 +389,12 @@ function makeMountains(C, group, grain, contact) {
 // 近いひだほど前へ張り出し、稜線の左右に明暗を作る
 function makeRidges(C, group) {
   const { THREE: T, mobile } = C;
-  const ranges = [];
   const steps = mobile ? 112 : 288, rows = mobile ? 3 : 7;
   const mat = C.patch(new T.MeshLambertMaterial({ vertexColors: true }), {
     key: 'nature-distant-' + mobile,
     // 尾根と谷のひだを斜めに刻み、森のつぶと岩を重ねる
     fragmentHead: `
+      varying float ridgeClear;
       float foldRidge(vec2 p) {
         p += 9.0 * vec2(vnoise(p * 0.021 + 3.1), vnoise(p * 0.019 + 7.7));
         float a = 2.0 * vnoise(vec2(p.x + p.y * 0.55, p.y * 0.42) * 0.036) - 1.0;
@@ -409,6 +409,17 @@ function makeRidges(C, group) {
       diffuseColor.rgb *= 0.92 + 0.40 * patchy + 0.34 * woods;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.23, 0.33, 0.12), 0.45 * smoothstep(0.5, 0.8, patchy));
     `,
+    // 遠くの山は低い所ほど空気に溶け、谷の奥の霞とつながる
+    air: `
+      vec3 toRidge = vWPos - cameraPosition;
+      float rise = toRidge.y / length(toRidge.xz);
+      vec3 hazy = applyAir(gl_FragColor.rgb, cameraPosition + normalize(toRidge) * 2000.0);
+      // 青い空気ごしの色。明暗のひだは残す
+      vec3 crest = mix(gl_FragColor.rgb, uHaze * vec3(0.44, 0.62, 0.86), 0.50);
+      gl_FragColor.rgb = mix(hazy, crest, smoothstep(0.040, 0.125, rise) * ridgeClear);
+    `,
+    vertexHead: 'varying float ridgeClear;',
+    vertex: 'ridgeClear = 1.13 - 0.23 * modelMatrix[3].z / -1750.0;',
     normal: `
       float f0 = foldRidge(vLPos.xy), fx = foldRidge(vLPos.xy + vec2(2.0, 0.0)), fy = foldRidge(vLPos.xy + vec2(0.0, 2.0));
       normal = normalize(normal + (viewMatrix * vec4(f0 - fx, f0 - fy, 0.0, 0.0)).xyz * 0.40);
@@ -424,7 +435,7 @@ function makeRidges(C, group) {
       const crease = 1 - Math.abs(2 * noise(t * 35, 0, 1, seed + 5) - 1);
       const peak = 0.55 * mass + 0.26 * crease + 0.13 * noise(t * 81,0,1,seed+2)
         + 0.06 * noise(t * 177,0,1,seed+3);
-      const top = [8,30,62][layer] + [96,150,226][layer] * (peak - 0.29);
+      const top = [6,38,84][layer] + [96,165,250][layer] * (peak - 0.29);
       for (let j = 0; j <= rows; j++) {
         const v = j / rows;
         const rib = noise(36 * t + v * 1.53, v * 3, 8, seed + 7);
@@ -441,11 +452,12 @@ function makeRidges(C, group) {
     }
     const geo = geometry(T,pos,colors,idx);
     const ridge = new T.Mesh(geo,mat);
-    ridge.position.z = -depth;
+    // 1.7km以上先に置く。進んでも大きさが変わらず、地面とは霞で隔てられる
+    const far = [1750,2350,3100][layer];
+    ridge.scale.setScalar(far / [455,765,1190][layer]);
+    ridge.position.z = -far;
     group.add(ridge);
-    ranges.push(ridge);
   }
-  return ranges;
 }
 
 function geometry(T, pos, colors, idx, normals) {
@@ -775,7 +787,7 @@ function plantValley(C, group, rootHeight, grain, contact) {
   const matrix = new T.Matrix4(), pos = new T.Vector3(), scale = new T.Vector3();
   const rot = new T.Quaternion(), up = new T.Vector3(0,1,0), color = new T.Color();
   const thinning = [];
-  function batch(name,geo,mat,list,shadow,reduce) {
+  function batch(name,geo,mat,list,shadow,reduce,farGeo) {
     const mesh = new T.InstancedMesh(geo,mat,list.length*2);
     mesh.name = name;
     mesh.castShadow = shadow;
@@ -787,6 +799,13 @@ function plantValley(C, group, rootHeight, grain, contact) {
       }
       thinning.push({mesh,list});
     }
+    let far = null;
+    if (farGeo) {
+      far = new T.InstancedMesh(farGeo,mat,list.length);
+      far.name = name+'-far';
+      far.receiveShadow = true;
+      if (reduce) thinning.push({mesh:far,list,far:true});
+    }
     let i = 0;
     for (const it of list) {
       rot.setFromAxisAngle(up,it.rot);
@@ -797,8 +816,13 @@ function plantValley(C, group, rootHeight, grain, contact) {
         mesh.setMatrixAt(i,matrix.compose(pos,rot,scale));
         mesh.setColorAt(i++,color);
       }
+      if (!far) continue;
+      pos.z = C.zFor(it.u,C.farCopy(it.u));
+      far.setMatrixAt(i/2-1,matrix.compose(pos,rot,scale));
+      far.setColorAt(i/2-1,color);
     }
     group.add(mesh);
+    if (far) group.add(far);
   }
   const leaf = C.patch(new T.MeshLambertMaterial({ vertexColors: true }), {
     key: 'nature-tree-' + mobile, noise: false,
@@ -821,7 +845,7 @@ function plantValley(C, group, rootHeight, grain, contact) {
     `
   });
   for (let i = 0; i < trees.length; i++) {
-    batch('tree-'+i,makeTree(T,mobile,i),leaf,trees[i],true,true);
+    batch('tree-'+i,makeTree(T,mobile,i),leaf,trees[i],true,true,makeTree(T,true,i));
   }
 
   const trim = C.patch(new T.MeshLambertMaterial({vertexColors:true}), {
@@ -849,8 +873,8 @@ function plantValley(C, group, rootHeight, grain, contact) {
   const rush = C.patch(new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),{
     key:'nature-rush',noise:false,albedo:'diffuseColor.rgb *= 0.49 + 0.66 * smoothstep(0.0,1.25,vLPos.y);'
   });
-  batch('cottage',makeHouse(T,mobile),trim,houses,true,false);
-  batch('bridge',makeBridge(T,mobile),trim,spans,true,false);
+  batch('cottage',makeHouse(T,mobile),trim,houses,true,false,makeHouse(T,true));
+  batch('bridge',makeBridge(T,mobile),trim,spans,true,false,makeBridge(T,true));
   batch('hedge',new T.BoxGeometry(1,1,1).translate(0,0.5,0),plain,hedges,true,false);
   batch('rock',makeRock(T,mobile),plain,rocks,!mobile,true);
   batch('reed',makeReeds(T,mobile),rush,reeds,false,true);
@@ -866,9 +890,10 @@ function plantValley(C, group, rootHeight, grain, contact) {
       contact.mark(h,10.5,255,1);
       contact.mark(h,8,192);
     }
-    for (const {mesh,list} of thinning) {
+    for (const {mesh,list,far} of thinning) {
       const limit = Math.round(density[level]*list.length);
-      mesh.count = limit*2;
+      mesh.count = far ? limit : limit*2;
+      if (far) continue;
       for (let j = 0; j < limit; j++) {
         const it = list[j];
         if (mesh.name === 'reed') continue;
@@ -888,18 +913,11 @@ export function createNature(C) {
   const flow = { value:0 };
   makeGround(C,landGroup,grain,contact.map,flow);
   const rootHeight = makeMountains(C,landGroup,grain,contact.map);
-  const ranges = makeRidges(C,staticGroup);
+  makeRidges(C,staticGroup);
   const {setLevel,maxLevel} = plantValley(C,landGroup,rootHeight,grain,contact);
 
-  function update({flight,dt,reduced}) {
+  function update({dt,reduced}) {
     if (!reduced) flow.value += dt;
-    const phase = TAU * wrapU(flight.travel) / CITY_P;
-    for (let i = 0; i < ranges.length; i++) {
-      const ridge = ranges[i], strength = 1/(i+1);
-      ridge.position.x = Math.sin(phase)*4.6*strength;
-      ridge.position.z = -(i === 0 ? 455 : i === 1 ? 765 : 1190)
-        + (1-Math.cos(phase))*9.3*strength;
-    }
   }
   return {staticGroup,landGroup,update,setLevel,maxLevel};
 }
