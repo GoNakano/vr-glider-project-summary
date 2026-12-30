@@ -82,15 +82,7 @@ Unity Editor上では問題なく動いても、Meta Quest 3の実機ではカ�
 
 ### 全体構成
 
-```mermaid
-%%{init: {"flowchart": {"padding": 8, "rankSpacing": 32}}}%%
-flowchart TB
-  U[体験者<br>うつ伏せ] -->|重心を前後に移す| B[バランスボード<br>前後だけ・最大約4°]
-  B --> I[IMU BNO086<br>天板の姿勢]
-  I --> M[Arduino Nano ESP32]
-  M -->|WebSocket<br>約100 Hz| P[PC・Unity 2022.3]
-  P -->|機体ピッチ<br>= G × 天板の傾き| H[Meta Quest 3<br>有線Link]
-```
+<img src="docs/img/system.png" width="480" alt="全体構成の図。体験者がうつ伏せでボードに乗り、重心を前後に移してボードを最大約4°傾ける。天板のIMU（BNO086）が傾きを測り、Arduino Nano ESP32がWebSocketで毎秒約100回PCへ送る。PC（Unity）が天板の傾きに倍率Gを掛けて機体の傾きを決め、Meta Quest 3に映す。">
 
 ### バランスボード（前後だけ傾く入力装置）
 
